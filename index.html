@@ -1,1 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OrderBot 🤖</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0e1621;min-height:100vh;color:#c8dae8}
+/* ── SETUP ── */
+#setup{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:24px 16px 60px}
+.setup-box{background:#17212b;border:1.5px solid #2a3d52;border-radius:18px;padding:26px 22px;width:100%;max-width:540px}
+.setup-logo{font-size:34px;text-align:center;margin-bottom:4px}
+.setup-title{font-size:19px;font-weight:700;color:#e8f4fd;text-align:center;margin-bottom:3px}
+.setup-sub{font-size:12px;color:#6d8296;text-align:center;margin-bottom:18px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:10.5px;color:#5db5f0;font-weight:700;margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase}
+.field input,.field textarea,.field select{width:100%;background:#213040;border:1px solid #2a3d52;border-radius:8px;padding:8px 11px;font-size:13px;color:#c8dae8;outline:none;transition:border-color .15s;font-family:inherit}
+.field input:focus,.field textarea:focus{border-color:#5db5f0;background:#1c2c3d}
+.field textarea{resize:vertical;min-height:58px;font-size:12px;line-height:1.6}
+.hint{font-size:10px;color:#6d8296;margin-top:3px;line-height:1.5}
+.hint a{color:#5db5f0;text-decoration:none}
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:9px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.sep{border:none;border-top:1px solid #2a3d5240;margin:13px 0 11px}
+.sh{font-size:10.5px;color:#5db5f0;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.sh-act{font-size:10.5px;color:#4a6070;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:400}
+.sh-act:hover{color:#5db5f0}
+/* product cards */
+#product-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.prod-card{background:#1a2836;border:1px solid #2a3d52;border-radius:11px;overflow:hidden}
+.prod-card-hd{display:flex;align-items:center;padding:9px 11px;gap:7px;cursor:pointer;user-select:none}
+.prod-card-hd:hover{background:#1e3040}
+.prod-card-name{font-size:13px;font-weight:500;color:#c8dae8;flex:1}
+.prod-card-price{font-size:11.5px;color:#5db5f0;font-family:monospace;flex-shrink:0;margin-right:4px}
+.prod-card-stk{font-size:9.5px;padding:1px 5px;border-radius:4px;background:#213040;color:#6d8296;border:.5px solid #2a3d52;flex-shrink:0;margin-right:3px}
+.prod-card-stk.out{color:#e06c75;border-color:#e06c7540}
+.prod-del{background:none;border:none;color:#4a6070;cursor:pointer;font-size:15px;padding:1px 4px;flex-shrink:0}
+.prod-del:hover{color:#e06c75}
+.prod-body{padding:0 11px 11px;display:none;border-top:1px solid #2a3d5228}
+.prod-body.open{display:block}
+.prod-body .field{margin-top:9px;margin-bottom:0}
+.prod-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prod-img-prev{width:100%;max-height:90px;object-fit:cover;border-radius:6px;margin-top:5px;display:none}
+/* variants */
+.variants-list{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.variant-row{display:grid;grid-template-columns:1fr 80px 28px;gap:5px;align-items:center}
+.variant-row input{background:#213040;border:1px solid #2a3d52;border-radius:6px;padding:5px 8px;font-size:11.5px;color:#c8dae8;outline:none;width:100%}
+.variant-row input:focus{border-color:#5db5f0}
+.var-del{background:none;border:none;color:#4a6070;cursor:pointer;font-size:13px;padding:2px;text-align:center}
+.var-del:hover{color:#e06c75}
+/* toggles */
+.tog-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:12px;color:#c8dae8}
+.tog-row span{flex:1}
+.tog{position:relative;display:inline-block;width:33px;height:18px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;cursor:pointer;inset:0;background:#2a3d52;border-radius:20px;transition:.2s}
+.tog-sl:before{content:"";position:absolute;height:12px;width:12px;left:3px;bottom:3px;background:#6d8296;border-radius:50%;transition:.2s}
+.tog input:checked+.tog-sl{background:#2b5278}
+.tog input:checked+.tog-sl:before{transform:translateX(15px);background:#5db5f0}
+/* buttons */
+.start-btn{width:100%;padding:12px;background:#2b5278;border:none;border-radius:10px;color:#7ecef8;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px}
+.start-btn:hover{background:#1a3a5c}
+.add-btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:8px;background:transparent;border:1px dashed #2a3d52;border-radius:8px;color:#4a6070;font-size:12px;cursor:pointer}
+.add-btn:hover{border-color:#5db5f0;color:#5db5f0}
+.add-var-btn{background:none;border:none;color:#4a6070;font-size:11px;cursor:pointer;padding:2px 0;margin-top:4px}
+.add-var-btn:hover{color:#5db5f0}
+.setup-err{font-size:12px;color:#e06c75;text-align:center;margin-top:7px;min-height:15px}
+.saved-notice{font-size:11px;color:#4caf50;text-align:center;margin-top:5px;display:none;padding:4px 10px;background:#4caf5012;border-radius:6px}
+/* receipt preview */
+.rec-preview{background:#0e1621;border:1px solid #2a3d52;border-radius:8px;padding:10px;margin-top:8px;font-family:monospace;font-size:11px;color:#8ab4c8;white-space:pre;overflow-x:auto;line-height:1.5;max-height:200px;overflow-y:auto}
+/* ── DASHBOARD ── */
+#dash{display:none;flex-direction:column;align-items:center;padding:18px 14px 50px;min-height:100vh}
+.dash-box{background:#17212b;border:1.5px solid #2a3d52;border-radius:18px;padding:18px;width:100%;max-width:680px}
+.dash-hd{display:flex;align-items:center;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+.dash-logo{font-size:20px}
+.dash-info{flex:1;min-width:80px}
+.dash-title{font-size:14px;font-weight:700;color:#e8f4fd}
+.dash-sub{font-size:10px;color:#6d8296;margin-top:1px}
+.hd-btn{background:transparent;border:1px solid #2a3d52;border-radius:6px;color:#6d8296;font-size:10px;padding:3px 7px;cursor:pointer;white-space:nowrap}
+.hd-btn:hover{border-color:#5db5f0;color:#5db5f0}
+.hd-btn.notif-on{border-color:#e5c07b50;color:#e5c07b}
+.status-bar{display:flex;align-items:center;gap:6px;background:#213040;border-radius:9px;padding:8px 11px;margin-bottom:11px;border:1px solid #2a3d52}
+.dot{width:7px;height:7px;border-radius:50%;background:#e06c75;flex-shrink:0;transition:background .4s}
+.dot.on{background:#4caf50;animation:pulse 2.5s infinite}
+.dot.warn{background:#e5c07b}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-txt{font-size:11px;color:#c8dae8;flex:1}
+.uptime{font-size:9.5px;color:#4a6070;margin-right:3px;font-family:monospace}
+.sbtn{background:transparent;border:1px solid;border-radius:6px;font-size:10px;padding:3px 7px;cursor:pointer;white-space:nowrap}
+.sbtn-p{border-color:#e5c07b60;color:#e5c07b;margin-right:2px}.sbtn-p:hover{background:#e5c07b12}
+.sbtn-s{border-color:#e06c7560;color:#e06c75}.sbtn-s:hover{background:#e06c7512}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}
+.stat{background:#213040;border-radius:8px;padding:8px 3px;text-align:center;border:1px solid #2a3d52}
+.stat-n{font-size:16px;font-weight:700;color:#5db5f0;line-height:1}
+.stat-l{font-size:9px;color:#6d8296;margin-top:2px}
+.slbl{font-size:9.5px;color:#5db5f0;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin:12px 0 5px;display:flex;align-items:center;justify-content:space-between}
+.slbl-a{font-size:9.5px;color:#4a6070;cursor:pointer;text-transform:none;font-weight:400;letter-spacing:0}
+.slbl-a:hover{color:#5db5f0}
+.tag-row{display:flex;flex-wrap:wrap;gap:3px}
+.o-tag{background:#1a3a5c;color:#5db5f0;border-radius:5px;padding:2px 7px;font-size:10px;font-family:monospace;border:.5px solid #2b5278}
+.m-tag{background:#213040;color:#8ab4c8;border-radius:5px;padding:2px 6px;font-size:9.5px;border:.5px solid #2a3d52;cursor:pointer}
+.m-tag:hover{border-color:#5db5f0}
+.m-tag-cat{background:transparent;color:#4a6070;border:none;font-weight:700;font-size:9px;letter-spacing:.05em;text-transform:uppercase;cursor:default}
+.m-tag-out{opacity:.4;text-decoration:line-through;cursor:default}
+/* orders */
+.orders-wrap{border-radius:9px;border:1px solid #2a3d52;overflow:hidden}
+.orders-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{background:#1c2c3d;color:#5d7a90;font-weight:600;padding:6px 8px;text-align:left;border-bottom:1px solid #2a3d52;white-space:nowrap;font-size:9.5px;letter-spacing:.03em}
+td{padding:6px 8px;border-bottom:1px solid #1a253540;color:#c8dae8;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.ord-row:hover td{background:#1c2b3a50}
+.badge{display:inline-block;padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:.04em}
+.badge-pending{background:#e5c07b18;color:#e5c07b;border:.5px solid #e5c07b40}
+.badge-confirmed{background:#4caf5018;color:#4caf50;border:.5px solid #4caf5040}
+.badge-rejected{background:#e06c7518;color:#e06c75;border:.5px solid #e06c7540}
+.badge-delivered{background:#5db5f018;color:#5db5f0;border:.5px solid #5db5f040}
+.badge-cancelled{background:#88888818;color:#888;border:.5px solid #88888840}
+.no-orders{text-align:center;color:#4a6070;padding:16px;font-size:11px}
+/* receipt panel */
+.rec-panel{background:#0e1621;border:1px solid #2a3d52;border-radius:9px;padding:10px 12px;margin-top:8px;display:none}
+.rec-panel.show{display:block}
+.rec-panel pre{font-family:monospace;font-size:11px;color:#8ab4c8;white-space:pre;line-height:1.5;overflow-x:auto}
+/* log */
+.log{background:#0e1621;border-radius:9px;padding:8px 10px;height:160px;overflow-y:auto;font-family:monospace;border:1px solid #1a2535;display:flex;flex-direction:column;gap:1px}
+.log-entry{line-height:1.6;padding:1px 0;font-size:9.5px}
+.log-ts{color:#2e4050;margin-right:4px}
+.log-info{color:#4a90c8}.log-ok{color:#4caf50}.log-warn{color:#e5c07b}.log-err{color:#e06c75}.log-msg{color:#6a7f90}
+@keyframes flash{0%,100%{background:#17212b}30%{background:#1e3a20}}
+.flash{animation:flash .6s ease}
+.maint-banner{background:#e5c07b18;border:1px solid #e5c07b40;border-radius:7px;padding:6px 10px;font-size:11px;color:#e5c07b;margin-bottom:10px;display:none}
+</style>
+</head>
+<body>
 
+<!-- ════ SETUP ════ -->
+<div id="setup">
+<div class="setup-box">
+ <div class="setup-logo">🤖</div>
+ <div class="setup-title">OrderBot</div>
+ <div class="setup-sub">Full-featured Telegram order bot — runs in this tab · no server needed</div>
+
+ <div class="field">
+  <label>Bot Token</label>
+  <input type="password" id="inp-token" placeholder="123456789:ABCDefgh…" autocomplete="off" spellcheck="false">
+  <div class="hint"><a href="https://t.me/BotFather" target="_blank">@BotFather</a> → /newbot &nbsp;·&nbsp; <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a> for your ID</div>
+ </div>
+ <div class="field">
+  <label>Owner Telegram IDs <span style="color:#4a6070;text-transform:none;font-weight:400;letter-spacing:0">(one per line)</span></label>
+  <textarea id="inp-owners" rows="2" placeholder="123456789&#10;987001122"></textarea>
+ </div>
+ <div class="row2">
+  <div class="field"><label>Shop Name</label><input type="text" id="inp-shopname" value="My Shop" placeholder="Kedai Maju"></div>
+  <div class="field"><label>Currency</label><input type="text" id="inp-sym" value="RM" placeholder="RM"></div>
+ </div>
+ <div class="row3">
+  <div class="field"><label>Delivery Fee</label><input type="number" id="inp-delfee" value="0" min="0" step="0.5"></div>
+  <div class="field"><label>Min Order</label><input type="number" id="inp-minorder" value="0" min="0"></div>
+  <div class="field"><label>Tax %</label><input type="number" id="inp-tax" value="0" min="0" max="50"></div>
+ </div>
+ <div class="row2">
+  <div class="field"><label>Operating Hours <span style="color:#4a6070;text-transform:none;font-weight:400;letter-spacing:0">HH:MM-HH:MM</span></label>
+   <input type="text" id="inp-hours" placeholder="09:00-22:00"></div>
+  <div class="field"><label>Receipt Width <span style="color:#4a6070;text-transform:none;font-weight:400;letter-spacing:0">32=58mm 48=80mm</span></label>
+   <input type="number" id="inp-recwidth" value="32" min="24" max="64" oninput="updateRecPreview()"></div>
+ </div>
+ <div class="row2">
+  <div class="field"><label>Receipt Header</label><input type="text" id="inp-rechdr" placeholder="Thank you for ordering!" oninput="updateRecPreview()"></div>
+  <div class="field"><label>Receipt Footer</label><input type="text" id="inp-recftr" placeholder="Visit us again 😊" oninput="updateRecPreview()"></div>
+ </div>
+ <div class="field"><label>Receipt Preview</label><div class="rec-preview" id="rec-preview-setup">Fill in shop name and receipt width to preview…</div></div>
+ <div class="field">
+  <label>Promo Codes <span style="color:#4a6070;text-transform:none;font-weight:400;letter-spacing:0">CODE:%:10 or CODE:flat:5 · one per line</span></label>
+  <textarea id="inp-promos" rows="2" placeholder="SAVE10:%:10&#10;FREE5:flat:5"></textarea>
+ </div>
+
+ <div class="sep"></div>
+ <div class="sh">Menu Items <span class="sh-act" onclick="addProduct()">+ Add Item</span></div>
+ <div id="product-list"></div>
+ <button class="add-btn" onclick="addProduct()">＋ Add Product</button>
+
+ <div class="sep"></div>
+ <div class="sh">Options</div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-phone" checked><span class="tog-sl"></span></label><span>Ask phone number (saved, never asked again)</span></div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-address"><span class="tog-sl"></span></label><span>Ask delivery address</span></div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-notes" checked><span class="tog-sl"></span></label><span>Allow order notes / special requests</span></div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-payment"><span class="tog-sl"></span></label><span>Request payment screenshot</span></div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-loyalty"><span class="tog-sl"></span></label><span>Loyalty points (1 pt per currency unit)</span></div>
+ <div class="tog-row"><label class="tog"><input type="checkbox" id="opt-autostart" checked><span class="tog-sl"></span></label><span>Auto-start on page reload</span></div>
+
+ <button class="start-btn" onclick="startBot()">🚀 Start Bot</button>
+ <div class="setup-err" id="setup-err"></div>
+ <div class="saved-notice" id="saved-notice">✓ Settings restored — auto-starting…</div>
+</div>
+</div>
+
+<!-- ════ DASHBOARD ════ -->
+<div id="dash">
+<div class="dash-box" id="dash-box">
+ <div id="maint-banner" class="maint-banner">🔴 Shop is in maintenance mode — ordering disabled</div>
+ <div class="dash-hd">
+  <span class="dash-logo">🤖</span>
+  <div class="dash-info">
+   <div class="dash-title" id="dash-title">OrderBot</div>
+   <div class="dash-sub" id="dash-sub">Initialising…</div>
+  </div>
+  <button class="hd-btn" id="notif-btn" onclick="toggleNotif()" title="Browser notifications">🔔</button>
+  <button class="hd-btn" onclick="toggleMaint()" id="maint-btn">🔴 Maint</button>
+  <button class="hd-btn" onclick="editSettings()">✏ Settings</button>
+ </div>
+ <div class="status-bar">
+  <div class="dot" id="dot"></div>
+  <span class="status-txt" id="status-txt">Connecting…</span>
+  <span class="uptime" id="uptime"></span>
+  <button class="sbtn sbtn-p" id="pause-btn" onclick="togglePause()">⏸ Pause</button>
+  <button class="sbtn sbtn-s" onclick="stopBot()">■ Stop</button>
+ </div>
+ <div class="stats">
+  <div class="stat"><div class="stat-n" id="st-orders">0</div><div class="stat-l">Orders</div></div>
+  <div class="stat"><div class="stat-n" id="st-confirmed">0</div><div class="stat-l">Confirmed</div></div>
+  <div class="stat"><div class="stat-n" id="st-rejected">0</div><div class="stat-l">Rejected</div></div>
+  <div class="stat"><div class="stat-n" id="st-revenue">0</div><div class="stat-l">Revenue</div></div>
+  <div class="stat"><div class="stat-n" id="st-users">0</div><div class="stat-l">Customers</div></div>
+ </div>
+
+ <div class="slbl">Owners</div>
+ <div class="tag-row" id="owners-tag"></div>
+
+ <div class="slbl">Menu <span class="slbl-a" onclick="toggleMenuPreview()">▼ hide</span></div>
+ <div class="tag-row" id="menu-preview"></div>
+
+ <!-- Receipt panel in dashboard -->
+ <div class="slbl">Receipt Preview <span class="slbl-a" onclick="toggleRecPanel()">▼ show</span></div>
+ <div class="rec-panel" id="rec-panel"><pre id="rec-panel-pre"></pre></div>
+
+ <div class="slbl">Orders <span class="slbl-a" onclick="clearOrders()">Clear</span></div>
+ <div class="orders-wrap"><div class="orders-scroll">
+  <table><thead><tr><th>ID</th><th>Time</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+  <tbody id="orders-body"><tr><td colspan="6" class="no-orders">No orders yet</td></tr></tbody></table>
+ </div></div>
+
+ <div class="slbl" style="margin-top:12px">Live Log <span class="slbl-a" onclick="clearLog()">Clear</span></div>
+ <div class="log" id="log"></div>
+</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════
+let BOT_TOKEN='',OWNER_IDS=[],SHOP_NAME='',SYM='RM';
+let MENU=[];     // {id,cat,name,price,stock,desc,img,enabled,variants:[{name,price}]}
+let PROMOS={};
+let OPT={phone:true,address:false,notes:true,payment:false,loyalty:false,autostart:true};
+let DELFEE=0,MINORDER=0,TAX=0,OPEN_START=null,OPEN_END=null,MAINT=false;
+let REC_WIDTH=32,REC_HDR='',REC_FTR='';
+
+// ══════════════════════════════════════════
+//  RUNTIME
+// ══════════════════════════════════════════
+let polling=false,paused=false,offset=0,pollTimer=null,retryDelay=1000;
+let startTime=null,uptimeTimer=null,autoSaveTimer=null,notifEnabled=false;
+const sessions={};   // chatId → session
+const orders={};     // orderId → order
+const customers={};  // chatId → customer
+let orderSeq=1,statOrders=0,statConf=0,statRej=0,statRev=0;
+const ABANDONED={};
+
+// ══════════════════════════════════════════
+//  PRODUCT BUILDER UI
+// ══════════════════════════════════════════
+let prodUid=0;
+
+function addProduct(def={}){
+  const uid=++prodUid;
+  const el=document.createElement('div');
+  el.className='prod-card'; el.id='prod-'+uid;
+  const varHtml=((def.variants||[]).map((v,i)=>varRow(uid,i,v.name,v.price)).join(''))||'';
+  el.innerHTML=`
+  <div class="prod-card-hd" onclick="toggleCard(${uid})">
+   <span style="color:#3a5060;font-size:12px;flex-shrink:0">☰</span>
+   <span class="prod-card-name" id="pct-${uid}">${hesc(def.name||'New Item')}</span>
+   <span class="prod-card-price" id="pcp-${uid}">${def.price!=null?SYM+(+def.price).toFixed(2):''}</span>
+   <span class="prod-card-stk ${def.stock===0?'out':''}" id="pcs-${uid}">${def.stock>=0?'×'+def.stock:'∞'}</span>
+   <button class="prod-del" onclick="event.stopPropagation();removeProd(${uid})">✕</button>
+  </div>
+  <div class="prod-body" id="pb-${uid}">
+   <div class="prod-grid">
+    <div class="field"><label>Name</label>
+     <input id="pn-${uid}" value="${hesc(def.name||'')}" placeholder="Nasi Lemak"
+      oninput="document.getElementById('pct-${uid}').textContent=this.value||'New Item'">
+    </div>
+    <div class="field"><label>Category</label>
+     <input id="pcat-${uid}" value="${hesc(def.cat||'')}" placeholder="Food">
+    </div>
+   </div>
+   <div class="prod-grid">
+    <div class="field"><label>Price (${SYM})</label>
+     <input type="number" id="pp-${uid}" value="${def.price!=null?def.price:''}" min="0" step="0.50" placeholder="8.00"
+      oninput="document.getElementById('pcp-${uid}').textContent=this.value?'${SYM||''}'+parseFloat(this.value).toFixed(2):''">
+    </div>
+    <div class="field"><label>Stock (blank=∞)</label>
+     <input type="number" id="pstk-${uid}" value="${def.stock>=0?def.stock:''}" min="0" placeholder="50"
+      oninput="const e=document.getElementById('pcs-${uid}');e.textContent=this.value===''?'∞':'×'+this.value;e.className='prod-card-stk'+(this.value==='0'?' out':'')">
+    </div>
+   </div>
+   <div class="field"><label>Description</label>
+    <textarea id="pd-${uid}" rows="2" placeholder="Short appetizing description…">${hesc(def.desc||'')}</textarea>
+   </div>
+   <div class="field"><label>Image URL</label>
+    <input id="pi-${uid}" value="${hesc(def.img||'')}" placeholder="https://…" type="url"
+     oninput="const im=document.getElementById('pim-${uid}');im.src=this.value;im.style.display=this.value?'block':'none'">
+    <img id="pim-${uid}" class="prod-img-prev" src="${hesc(def.img||'')}" style="display:${def.img?'block':'none'}">
+   </div>
+   <div class="field">
+    <label>Variants / Options <span style="color:#4a6070;text-transform:none;font-weight:400;letter-spacing:0">(size, spice level, add-ons…)</span></label>
+    <div class="variants-list" id="vlist-${uid}">${varHtml}</div>
+    <button class="add-var-btn" onclick="addVariant(${uid})">＋ Add variant</button>
+   </div>
+   <div class="tog-row" style="margin-top:6px">
+    <label class="tog"><input type="checkbox" id="pen-${uid}" ${def.enabled===false?'':'checked'}><span class="tog-sl"></span></label>
+    <span style="font-size:11px">Show on menu</span>
+   </div>
+  </div>`;
+  document.getElementById('product-list').appendChild(el);
+  if(!def.name) toggleCard(uid,true);
+}
+
+let varUid=0;
+function varRow(prodUid,idx,name='',price=''){
+  const vid=++varUid;
+  return `<div class="variant-row" id="vrow-${vid}">
+   <input placeholder="e.g. Large" value="${hesc(name)}" data-vname>
+   <input type="number" placeholder="+0.00" step="0.50" value="${price!=null&&price!==''?price:''}" data-vprice>
+   <button class="var-del" onclick="document.getElementById('vrow-${vid}').remove()">✕</button>
+  </div>`;
+}
+function addVariant(uid){
+  const list=document.getElementById('vlist-'+uid);
+  const div=document.createElement('div');div.innerHTML=varRow(uid,0);
+  list.appendChild(div.firstElementChild);
+}
+
+function toggleCard(uid,forceOpen){
+  const b=document.getElementById('pb-'+uid);
+  b.className='prod-body'+(forceOpen||!b.classList.contains('open')?' open':'');
+}
+function removeProd(uid){const el=document.getElementById('prod-'+uid);if(el)el.remove();}
+
+function collectProducts(){
+  const items=[];
+  document.querySelectorAll('.prod-card').forEach(card=>{
+    const uid=card.id.split('-')[1];
+    const name=(document.getElementById('pn-'+uid)?.value||'').trim();
+    const cat=(document.getElementById('pcat-'+uid)?.value||'').trim();
+    const price=parseFloat(document.getElementById('pp-'+uid)?.value);
+    const stkRaw=document.getElementById('pstk-'+uid)?.value.trim();
+    const stock=(!stkRaw)?-1:parseInt(stkRaw);
+    const desc=(document.getElementById('pd-'+uid)?.value||'').trim();
+    const img=(document.getElementById('pi-'+uid)?.value||'').trim();
+    const enabled=document.getElementById('pen-'+uid)?.checked!==false;
+    // collect variants
+    const variants=[];
+    document.getElementById('pb-'+uid)?.querySelectorAll('.variant-row').forEach(vr=>{
+      const vn=vr.querySelector('[data-vname]')?.value.trim();
+      const vp=parseFloat(vr.querySelector('[data-vprice]')?.value);
+      if(vn) variants.push({name:vn,price:isNaN(vp)?0:vp});
+    });
+    if(name&&!isNaN(price)) items.push({id:String(uid),cat,name,price,stock,desc,img,enabled,variants});
+  });
+  return items;
+}
+
+function hesc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// Receipt preview in setup
+function updateRecPreview(){
+  const w=parseInt(document.getElementById('inp-recwidth')?.value)||32;
+  const hdr=document.getElementById('inp-rechdr')?.value||'';
+  const ftr=document.getElementById('inp-recftr')?.value||'';
+  const shop=document.getElementById('inp-shopname')?.value||'My Shop';
+  const sym=document.getElementById('inp-sym')?.value||'RM';
+  const center=s=>{const p=Math.max(0,Math.floor((w-s.length)/2));return ' '.repeat(p)+s;};
+  const lr=(l,r)=>{const g=w-l.length-r.length;return g>0?l+' '.repeat(g)+r:l.slice(0,w-r.length-1)+'…'+r;};
+  const line=(c='─')=>c.repeat(w);
+  let r='';
+  if(hdr)r+=center(hdr)+'\n';
+  r+=center(shop)+'\n';
+  r+=center(new Date().toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}))+'\n';
+  r+=line()+'\n';
+  r+=lr('Order: ORD-0001','CONFIRMED')+'\n';
+  r+='Customer: Sample\n';
+  r+=line()+'\n';
+  r+='QTY  ITEM'+(w>24?' '.repeat(w-21):'  ')+'AMOUNT\n';
+  r+=line('-')+'\n';
+  const nameLen=w-4-8-1;
+  r+='2   '+('Nasi Lemak'.slice(0,nameLen).padEnd(nameLen))+(sym+'16.00').padStart(8)+'\n';
+  r+=line()+'\n';
+  r+=lr('Subtotal:',sym+'16.00')+'\n';
+  r+=line('═')+'\n';
+  r+=lr('TOTAL:',sym+'16.00')+'\n';
+  r+=line('═')+'\n';
+  if(ftr)r+=center(ftr)+'\n';
+  r+=center('* * *');
+  const el=document.getElementById('rec-preview-setup');
+  if(el)el.textContent=r;
+}
+
+// ══════════════════════════════════════════
+//  LOCAL STORAGE  (save config + live data)
+// ══════════════════════════════════════════
+const LS='orderbot_v6';
+function saveLS(){
+  localStorage.setItem(LS,JSON.stringify({
+    token:BOT_TOKEN,owners:OWNER_IDS,shop:SHOP_NAME,sym:SYM,
+    products:MENU.length?MENU:collectProducts(),
+    promoRaw:document.getElementById('inp-promos')?.value||'',
+    opt:OPT,delfee:DELFEE,minorder:MINORDER,tax:TAX,
+    hours:document.getElementById('inp-hours')?.value||'',
+    rechdr:REC_HDR,recftr:REC_FTR,recwidth:REC_WIDTH,
+    // live data
+    orders:Object.entries(orders).slice(-200).reduce((a,[k,v])=>{a[k]={...v,time:v.time?v.time.toISOString():null};return a;},{}),
+    customers,orderSeq,statOrders,statConf,statRej,statRev,offset
+  }));
+}
+function loadLS(){
+  try{
+    const d=JSON.parse(localStorage.getItem(LS)||'null');
+    if(!d)return false;
+    if(d.token)   document.getElementById('inp-token').value=d.token;
+    if(d.owners)  document.getElementById('inp-owners').value=d.owners.join('\n');
+    if(d.shop)    document.getElementById('inp-shopname').value=d.shop;
+    if(d.sym)     document.getElementById('inp-sym').value=d.sym;
+    if(d.promoRaw)document.getElementById('inp-promos').value=d.promoRaw;
+    if(d.opt) ['phone','address','notes','payment','loyalty','autostart'].forEach(k=>{
+      const e=document.getElementById('opt-'+k);if(e)e.checked=!!d.opt[k];
+    });
+    if(d.delfee!=null) document.getElementById('inp-delfee').value=d.delfee;
+    if(d.minorder!=null)document.getElementById('inp-minorder').value=d.minorder;
+    if(d.tax!=null)    document.getElementById('inp-tax').value=d.tax;
+    if(d.hours)        document.getElementById('inp-hours').value=d.hours;
+    if(d.rechdr)       document.getElementById('inp-rechdr').value=d.rechdr;
+    if(d.recftr)       document.getElementById('inp-recftr').value=d.recftr;
+    if(d.recwidth)     document.getElementById('inp-recwidth').value=d.recwidth;
+    // restore products
+    if(d.products&&d.products.length) d.products.forEach(p=>addProduct(p));
+    // restore live data
+    if(d.orders) Object.entries(d.orders).forEach(([k,v])=>{orders[k]={...v,time:v.time?new Date(v.time):null};});
+    if(d.customers) Object.assign(customers,d.customers);
+    if(d.orderSeq)  orderSeq=d.orderSeq;
+    if(d.statOrders)statOrders=d.statOrders;
+    if(d.statConf)  statConf=d.statConf;
+    if(d.statRej)   statRej=d.statRej;
+    if(d.statRev)   statRev=d.statRev;
+    if(d.offset)    offset=d.offset;
+    return !!d.token;
+  }catch(e){console.error(e);return false;}
+}
+
+(function boot(){
+  const ok=loadLS();
+  updateRecPreview();
+  if(!ok&&!document.querySelectorAll('.prod-card').length){
+    addProduct({cat:'Food',name:'Nasi Lemak',price:8,stock:50,desc:'Fragrant coconut rice with sambal, anchovies & egg',img:'',enabled:true,variants:[{name:'Regular',price:0},{name:'Extra Sambal',price:1}]});
+    addProduct({cat:'Food',name:'Roti Canai',price:2,stock:30,desc:'Crispy flaky bread with dhal curry',img:'',enabled:true,variants:[]});
+    addProduct({cat:'Drinks',name:'Teh Tarik',price:3.5,stock:100,desc:'Pulled milk tea, Malaysian classic',img:'',enabled:true,variants:[{name:'Hot',price:0},{name:'Iced',price:0.5}]});
+    addProduct({cat:'Drinks',name:'Milo Ais',price:4,stock:80,desc:'Iced Milo',img:'',enabled:true,variants:[]});
+  }
+  if(ok&&document.getElementById('opt-autostart').checked){
+    document.getElementById('saved-notice').style.display='block';
+    setTimeout(startBot,600);
+  }
+})();
+
+// ══════════════════════════════════════════
+//  START
+// ══════════════════════════════════════════
+function startBot(){
+  const token=document.getElementById('inp-token').value.trim();
+  const ownerRaw=document.getElementById('inp-owners').value.trim();
+  const shop=document.getElementById('inp-shopname').value.trim()||'My Shop';
+  const sym=document.getElementById('inp-sym').value.trim()||'RM';
+  const errEl=document.getElementById('setup-err'); errEl.textContent='';
+  if(!token||!token.includes(':')){errEl.textContent='⚠ Enter a valid bot token.';return;}
+  const ids=ownerRaw.split('\n').map(s=>s.trim()).filter(s=>/^\d+$/.test(s));
+  if(!ids.length){errEl.textContent='⚠ Enter at least one numeric owner ID.';return;}
+  const products=collectProducts();
+  if(!products.length){errEl.textContent='⚠ Add at least one product.';return;}
+
+  const promoRaw=document.getElementById('inp-promos').value.trim();
+  const promos={};
+  for(const line of promoRaw.split('\n')){const p=line.trim().split(':');if(p.length>=3){const code=p[0].trim().toUpperCase(),type=p[1].trim(),val=parseFloat(p[2]);if(code&&(type==='%'||type==='flat')&&!isNaN(val))promos[code]={type,val};}}
+
+  const hoursRaw=document.getElementById('inp-hours').value.trim();
+  let openStart=null,openEnd=null;
+  if(hoursRaw){const m=hoursRaw.match(/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/);if(m){openStart=parseInt(m[1])*60+parseInt(m[2]);openEnd=parseInt(m[3])*60+parseInt(m[4]);}}
+
+  BOT_TOKEN=token; OWNER_IDS=ids.map(Number);
+  SHOP_NAME=shop; SYM=sym; MENU=products; PROMOS=promos;
+  DELFEE=parseFloat(document.getElementById('inp-delfee').value)||0;
+  MINORDER=parseFloat(document.getElementById('inp-minorder').value)||0;
+  TAX=parseFloat(document.getElementById('inp-tax').value)||0;
+  OPEN_START=openStart; OPEN_END=openEnd;
+  REC_HDR=document.getElementById('inp-rechdr').value.trim();
+  REC_FTR=document.getElementById('inp-recftr').value.trim();
+  REC_WIDTH=parseInt(document.getElementById('inp-recwidth').value)||32;
+  OPT={phone:document.getElementById('opt-phone').checked,address:document.getElementById('opt-address').checked,
+    notes:document.getElementById('opt-notes').checked,payment:document.getElementById('opt-payment').checked,
+    loyalty:document.getElementById('opt-loyalty').checked,autostart:document.getElementById('opt-autostart').checked};
+  saveLS();
+
+  document.getElementById('setup').style.display='none';
+  document.getElementById('dash').style.display='flex';
+  document.getElementById('dash-title').textContent=SHOP_NAME+' — OrderBot';
+
+  const ot=document.getElementById('owners-tag');ot.innerHTML='';
+  OWNER_IDS.forEach(id=>{const t=document.createElement('span');t.className='o-tag';t.textContent=id;ot.appendChild(t);});
+  refreshMenuPreview();
+  rebuildOrdersTable();
+  // restore stats UI
+  updStat('st-orders',statOrders);updStat('st-confirmed',statConf);updStat('st-rejected',statRej);
+  updStat('st-revenue',statRev.toFixed(0));updStat('st-users',Object.keys(customers).length);
+
+  startTime=Date.now();
+  uptimeTimer=setInterval(updateUptime,1000);
+  autoSaveTimer=setInterval(saveLS,60000); // auto-save every 60s
+  scheduleDailyReport();
+  beginPolling();
+}
+
+function stopBot(){polling=false;paused=false;clearTimeout(pollTimer);clearInterval(uptimeTimer);clearInterval(autoSaveTimer);saveLS();setStatus('off','Stopped');log('warn','Bot stopped.');}
+function editSettings(){stopBot();document.getElementById('dash').style.display='none';document.getElementById('setup').style.display='flex';}
+function clearOrders(){document.getElementById('orders-body').innerHTML='<tr><td colspan="6" class="no-orders">No orders yet</td></tr>';}
+function clearLog(){document.getElementById('log').innerHTML='';}
+function togglePause(){paused=!paused;const b=document.getElementById('pause-btn');
+  if(paused){b.textContent='▶ Resume';setStatus('warn','Paused');log('warn','Paused.');}
+  else{b.textContent='⏸ Pause';setStatus('on','Online');log('info','Resumed.');poll();}}
+function toggleMaint(){MAINT=!MAINT;
+  document.getElementById('maint-banner').style.display=MAINT?'block':'none';
+  document.getElementById('maint-btn').textContent=MAINT?'✅ Live':'🔴 Maint';
+  log('warn',MAINT?'Maintenance ON':'Maintenance OFF');}
+function updateUptime(){if(!startTime)return;const s=Math.floor((Date.now()-startTime)/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;
+  document.getElementById('uptime').textContent=h?`${h}h${pad(m)}m`:`${pad(m)}:${pad(sc)}`;}
+function pad(n){return String(n).padStart(2,'0');}
+let menuPreviewVisible=true;
+function toggleMenuPreview(){menuPreviewVisible=!menuPreviewVisible;document.getElementById('menu-preview').style.display=menuPreviewVisible?'':'none';document.querySelector('.slbl .slbl-a').textContent=menuPreviewVisible?'▼ hide':'▶ show';}
+let recPanelVisible=false;
+function toggleRecPanel(){recPanelVisible=!recPanelVisible;const p=document.getElementById('rec-panel');p.classList.toggle('show',recPanelVisible);
+  if(recPanelVisible){const sample=Object.values(orders)[0];if(sample){const oid=Object.keys(orders)[0];document.getElementById('rec-panel-pre').textContent=buildReceipt(oid,sample);}else{document.getElementById('rec-panel-pre').textContent='No orders yet — receipt will appear here after first order.';}}}
+function toggleNotif(){
+  if(!('Notification'in window))return;
+  if(notifEnabled){notifEnabled=false;document.getElementById('notif-btn').classList.remove('notif-on');}
+  else{Notification.requestPermission().then(p=>{if(p==='granted'){notifEnabled=true;document.getElementById('notif-btn').classList.add('notif-on');new Notification('OrderBot',{body:'Notifications ON ✅'});}});}
+}
+
+// ══════════════════════════════════════════
+//  POLLING
+// ══════════════════════════════════════════
+async function beginPolling(){
+  log('info','Connecting…');
+  try{const me=await apiCall('getMe');if(!me.ok)throw new Error(me.description||'Bad token');
+    log('ok',`Connected as @${me.result.username}`);
+    document.getElementById('dash-sub').textContent=`@${me.result.username} · live`;
+    setStatus('on','Online');retryDelay=1000;
+  }catch(e){log('err','Failed: '+e.message);setStatus('off','Failed — retry 5s');pollTimer=setTimeout(beginPolling,5000);return;}
+  polling=true;poll();
+}
+async function poll(){
+  if(!polling||paused)return;
+  try{
+    const res=await apiCall('getUpdates',{offset,timeout:20,allowed_updates:['message','callback_query']});
+    if(res.ok&&res.result.length){
+      for(const u of res.result){offset=u.update_id+1;
+        try{if(u.message)await handleMessage(u.message);if(u.callback_query)await handleCallback(u.callback_query);}
+        catch(e){log('err','Handler: '+e.message);}
+      }
+    }
+    retryDelay=1000;setStatus('on','Online');
+  }catch(e){if(!polling)return;log('warn','Poll error: '+e.message);setStatus('warn','Reconnecting…');
+    await sleep(retryDelay);retryDelay=Math.min(retryDelay*2,30000);}
+  if(polling&&!paused)pollTimer=setTimeout(poll,200);
+}
+
+// ══════════════════════════════════════════
+//  OPEN HOURS
+// ══════════════════════════════════════════
+function isOpen(){if(MAINT)return false;if(OPEN_START===null)return true;const now=new Date(),min=now.getHours()*60+now.getMinutes();return OPEN_START<=OPEN_END?(min>=OPEN_START&&min<OPEN_END):(min>=OPEN_START||min<OPEN_END);}
+function nextOpenStr(){if(OPEN_START===null)return'';return`${pad(Math.floor(OPEN_START/60))}:${pad(OPEN_START%60)}`;}
+
+// ══════════════════════════════════════════
+//  RECEIPT ENGINE  (thermal-printer ready)
+// ══════════════════════════════════════════
+function buildReceipt(oid,o){
+  const W=REC_WIDTH;
+  const line=(c='─')=>c.repeat(W);
+  const ctr=s=>{const p=Math.max(0,Math.floor((W-s.length)/2));return' '.repeat(p)+s;};
+  const lr=(l,r)=>{const g=W-l.length-r.length;return g>0?l+' '.repeat(g)+r:l.slice(0,W-r.length-1)+' '+r;};
+  const dt=new Date(o.time||Date.now()).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+  let r='';
+  if(REC_HDR)r+=ctr(REC_HDR)+'\n';
+  r+=ctr(SHOP_NAME)+'\n'+ctr(dt)+'\n';
+  r+=line()+'\n';
+  r+=lr('Order: '+oid,(o.status||'').toUpperCase())+'\n';
+  r+='Cust: '+(o.customerName||'').slice(0,W-6)+'\n';
+  if(o.phone&&o.phone!=='—')r+='Tel:  '+o.phone+'\n';
+  if(o.address&&o.address!=='—')r+='Addr: '+o.address.slice(0,W-6)+'\n';
+  r+=line()+'\n';
+  const nw=W-4-8-1;
+  r+=('QTY ').padEnd(4)+('ITEM').padEnd(nw)+('AMOUNT').padStart(8)+'\n';
+  r+=line('-')+'\n';
+  for(const item of o.items){
+    const qty=String(item.qty).padEnd(4);
+    const amt=(SYM+(item.price*item.qty).toFixed(2)).padStart(8);
+    r+=qty+item.name.slice(0,nw).padEnd(nw)+amt+'\n';
+    if(item.qty>1)r+='     '+SYM+item.price.toFixed(2)+' x '+item.qty+'\n';
+    if(item.variant)r+='     └ '+item.variant+'\n';
+  }
+  r+=line()+'\n';
+  r+=lr('Subtotal:',SYM+o.subtotal.toFixed(2))+'\n';
+  if(o.discount>0)r+=lr('Discount'+(o.promo?' ('+o.promo+')':'')+':', '-'+SYM+o.discount.toFixed(2))+'\n';
+  if(o.tax>0)r+=lr('Tax ('+TAX+'%):', SYM+o.tax.toFixed(2))+'\n';
+  if(o.delivery>0)r+=lr('Delivery:', SYM+o.delivery.toFixed(2))+'\n';
+  r+=line('═')+'\n';
+  r+=lr('TOTAL:', SYM+o.total.toFixed(2))+'\n';
+  r+=line('═')+'\n';
+  if(o.notes)r+='Note: '+o.notes.slice(0,W-6)+'\n'+line('-')+'\n';
+  if(OPT.loyalty&&customers[o.chatId])r+=lr('Points earned:','+'+Math.floor(o.subtotal))+'\n'+lr('Balance:',String(customers[o.chatId].points||0))+'\n'+line()+'\n';
+  if(REC_FTR)r+=ctr(REC_FTR)+'\n';
+  r+=ctr('* * *');
+  return r;
+}
+
+async function sendReceipt(chatId,oid,o,label=''){
+  // escape backticks inside receipt for MarkdownV2 code block
+  const rec=buildReceipt(oid,o).replace(/`/g,"'");
+  // MarkdownV2: only escape outside code block
+  const txt=(label?escMd(label)+'\n\n':'')+'```\n'+rec+'\n```';
+  return send(chatId,txt,{parse_mode:'MarkdownV2'});
+}
+
+// ══════════════════════════════════════════
+//  MESSAGE HANDLER  (single function, no monkey-patching)
+// ══════════════════════════════════════════
+async function handleMessage(msg){
+  const chatId=msg.chat.id;
+  const from=msg.from;
+  const name=displayName(from);
+  const isOwner=OWNER_IDS.includes(from.id);
+  const text=(msg.text||'').trim();
+
+  if(!sessions[chatId])sessions[chatId]=freshSession();
+  const s=sessions[chatId];
+  if(!customers[chatId])customers[chatId]={name,phone:null,address:null,orderCount:0,spend:0,lastOrder:null,points:0,lastOrderItems:[],blocked:false};
+  const cust=customers[chatId];
+  cust.name=name;
+
+  if(cust.blocked&&!isOwner){await send(chatId,'🚫 Service unavailable.');return;}
+
+  // ── PHOTO ──
+  if(msg.photo){
+    if(s.step==='await_payment'){s.paymentFile=msg.photo[msg.photo.length-1].file_id;s.step='idle';await send(chatId,'💳 Payment received!',{reply_markup:{remove_keyboard:true}});await collectNext(chatId,s,name);return;}
+    if(isOwner&&s.step==='wizard_img'){s.wiz.img=msg.photo[msg.photo.length-1].file_id;await finishWizard(chatId,s);return;}
+    return;
+  }
+  if(!text)return;
+  log('msg',`${isOwner?'👑':'👤'} [${chatId}] ${name}: ${text.slice(0,80)}`);
+
+  // ── OWNER STEP HANDLERS ──
+  if(isOwner){
+    if(s.step==='await_reject_reason'){
+      const oid=s._rejectOid,o=orders[oid];
+      if(o&&o.status==='pending'){
+        o.status='rejected';statRej++;updStat('st-rejected',statRej);refreshOrderBadge(oid);
+        const reason=text!=='skip'?text:'';
+        const doneKb={inline_keyboard:[[{text:'❌ Rejected',callback_data:'noop'}]]};
+        for(const[oc,om]of Object.entries(o.ownerMsgs||{}))
+          await editMsg(Number(oc),Number(om),buildOwnerMsg(oid,o,`❌ REJECTED${reason?' — '+reason:''}`),{parse_mode:'Markdown',reply_markup:doneKb});
+        await send(o.chatId,`❌ Order *${oid}* rejected${reason?': _'+escMd(reason)+'_':''}\n\nSend /start to try again.`,{parse_mode:'Markdown'});
+        await send(chatId,`❌ ${oid} rejected.`);
+      }
+      s.step='idle';s._rejectOid=null;return;
+    }
+    if(s.step==='wizard_name'){s.wiz.name=text;s.step='wizard_price';await send(chatId,`💰 Price (${SYM})?`);return;}
+    if(s.step==='wizard_price'){const p=parseFloat(text);if(isNaN(p)){await send(chatId,'Enter a number.');return;}s.wiz.price=p;s.step='wizard_stock';await send(chatId,'📦 Stock? (number or blank for unlimited)',{reply_markup:{inline_keyboard:[[{text:'Unlimited ∞',callback_data:'wiz:stock:unlimited'}]]}});return;}
+    if(s.step==='wizard_stock'){s.wiz.stock=text.trim()===''?-1:parseInt(text);s.step='wizard_cat';await send(chatId,'📁 Category?',{reply_markup:{inline_keyboard:getCatKb()}});return;}
+    if(s.step==='wizard_cat'){s.wiz.cat=text;s.step='wizard_desc';await send(chatId,'📝 Description? (or skip)',{reply_markup:{inline_keyboard:[[{text:'Skip →',callback_data:'wiz:skip:desc'}]]}});return;}
+    if(s.step==='wizard_desc'){s.wiz.desc=text;s.step='wizard_img';await send(chatId,'🖼 Image URL or send photo (or skip)',{reply_markup:{inline_keyboard:[[{text:'Skip →',callback_data:'wiz:skip:img'}]]}});return;}
+    if(s.step==='wizard_img'){s.wiz.img=text;await finishWizard(chatId,s);return;}
+    if(s.step==='edit_stock'){const item=MENU.find(m=>m.id===s._editId);if(item){const v=parseInt(text);item.stock=isNaN(v)?-1:v;refreshMenuPreview();await send(chatId,`✅ *${escMd(item.name)}* stock → ${item.stock<0?'∞':item.stock}`,{parse_mode:'Markdown'});}s.step='idle';s._editId=null;return;}
+    if(s.step==='restock_qty'){const item=MENU.find(m=>m.id===s._editId);if(item){const add=parseInt(text);if(!isNaN(add)){item.stock=item.stock<0?add:(item.stock+add);refreshMenuPreview();await send(chatId,`✅ +${add} added — *${escMd(item.name)}* now ${item.stock}`,{parse_mode:'Markdown'});}}s.step='idle';s._editId=null;return;}
+    if(s.step==='edit_price'){const item=MENU.find(m=>m.id===s._editId);if(item){const v=parseFloat(text);if(!isNaN(v)){item.price=v;refreshMenuPreview();await send(chatId,`✅ Price → ${SYM}${v.toFixed(2)}`,{parse_mode:'Markdown'});}}s.step='idle';s._editId=null;return;}
+    if(s.step==='edit_name'){const item=MENU.find(m=>m.id===s._editId);if(item&&text){item.name=text;refreshMenuPreview();await send(chatId,`✅ Renamed to *${escMd(text)}*`,{parse_mode:'Markdown'});}s.step='idle';s._editId=null;return;}
+    if(s.step==='edit_desc'){const item=MENU.find(m=>m.id===s._editId);if(item){item.desc=text;await send(chatId,'✅ Description updated.');}s.step='idle';s._editId=null;return;}
+    if(s.step==='edit_img'){const item=MENU.find(m=>m.id===s._editId);if(item){item.img=text;await send(chatId,'✅ Image updated.');}s.step='idle';s._editId=null;return;}
+    if(s.step==='edit_cat'){const item=MENU.find(m=>m.id===s._editId);if(item){item.cat=text;refreshMenuPreview();await send(chatId,`✅ Category → *${escMd(text)}*`,{parse_mode:'Markdown'});}s.step='idle';s._editId=null;return;}
+  }
+
+  // ── SHARED COMMANDS ──
+  if(text==='/start'){
+    Object.assign(s,freshSession());
+    if(isOwner)await sendOwnerPanel(chatId,name);
+    else{customers[chatId]={...cust,name};await sendMenu(chatId,name);}
+    return;
+  }
+  if(text==='/status'){await sendOrderStatus(chatId,cust);return;}
+  if(text==='/cancel'){await handleCustomerCancel(chatId,cust,name);return;}
+  if(text==='/reorder'){await handleReorder(chatId,s,cust,name);return;}
+  if(text==='/points'&&OPT.loyalty){await send(chatId,`⭐ Your points: *${cust.points||0}*\nRedeem 100 pts = ${SYM}5 off`,{parse_mode:'Markdown'});return;}
+  if(text.startsWith('/lang ')){s.lang=text.split(' ')[1]?.toLowerCase()||'en';await send(chatId,s.lang==='ms'?'✅ Bahasa dipilih.':'✅ English selected.');return;}
+  if(text==='/skip'&&s.step==='await_promo'){s.step='idle';await collectNext(chatId,s,name);return;}
+
+  // ── OWNER COMMANDS ──
+  if(isOwner){
+    if(text==='/menu'||text==='📦 Menu'){await sendMenuManager(chatId);return;}
+    if(text==='/additem'||text==='➕ Add'){await startWizard(chatId,s);return;}
+    if(text==='/orders'){await sendAllOrders(chatId);return;}
+    if(text==='/pending'){await sendPendingOrders(chatId);return;}
+    if(text==='/stats'){await sendStats(chatId);return;}
+    if(text==='/topsellers'){await sendTopSellers(chatId);return;}
+    if(text==='/customers'){await sendCustomerList(chatId);return;}
+    if(text==='/export'){await sendExport(chatId);return;}
+    if(text.startsWith('/broadcast ')){await doBroadcast(chatId,text.slice(11).trim());return;}
+    if(text.startsWith('/block ')){const tid=parseInt(text.slice(7));if(customers[tid]){customers[tid].blocked=true;await send(chatId,`✅ Blocked ${tid}`);}return;}
+    if(text.startsWith('/unblock ')){const tid=parseInt(text.slice(9));if(customers[tid]){customers[tid].blocked=false;await send(chatId,`✅ Unblocked ${tid}`);}return;}
+    if(text.startsWith('/mark ')){const p=text.split(' ');if(p.length>=3&&orders[p[1]]){orders[p[1]].status=p[2];refreshOrderBadge(p[1]);await send(chatId,`✅ ${p[1]} → ${p[2]}`);if(p[2]==='delivered')setTimeout(()=>sendRatingRequest(orders[p[1]].chatId,orders[p[1]].customerName,p[1]),2000);}return;}
+  }
+
+  // ── CUSTOMER COLLECT STEPS ──
+  if(s.step==='await_phone'){cust.phone=text;s.phone=text;s.step='idle';await send(chatId,'📞 Got it!',{reply_markup:{remove_keyboard:true}});await collectNext(chatId,s,name);return;}
+  if(s.step==='await_address'){cust.address=text;s.address=text;s.step='idle';await send(chatId,'📍 Saved!');await collectNext(chatId,s,name);return;}
+  if(s.step==='await_notes'){s.notes=text;s.step='idle';await send(chatId,'📝 Added!');await collectNext(chatId,s,name);return;}
+  if(s.step==='await_promo'){
+    const code=text.trim().toUpperCase(),promo=PROMOS[code];
+    if(!promo){await send(chatId,'❌ Invalid code. Try again or /skip.');return;}
+    s.promo={code,promo};s.step='idle';
+    await send(chatId,`✅ Code *${code}* applied! Saving ${SYM}${calcDiscount(s).toFixed(2)}`,{parse_mode:'Markdown'});
+    await collectNext(chatId,s,name);return;
+  }
+  if(s.step==='await_qty'){const qty=parseInt(text);if(isNaN(qty)||qty<1||qty>99){await send(chatId,'Enter 1–99.');return;}addToCart(s,s.pendingItem,qty,chatId);await send(chatId,`✅ Added *${qty} × ${escMd(s.pendingItem.name)}*\n\n${cartText(s)}`,{parse_mode:'Markdown',reply_markup:cartKb()});s.step='idle';return;}
+  if(s.step==='await_rating'){const r=parseInt(text);if(r>=1&&r<=5){s.step='idle';await send(chatId,`Thanks for the ${r}⭐ rating!`);for(const o of OWNER_IDS)await send(o,`⭐ *${escMd(name)}* rated *${s.ratingOid}* — ${r}/5`,{parse_mode:'Markdown'});}else await send(chatId,'Send 1–5.');return;}
+
+  await send(chatId,isOwner?`Commands: /menu /additem /pending /orders /stats /topsellers /customers /export /broadcast MSG /block ID /mark ORD-XXXX delivered`:`Send /start to browse 🛒 · /status · /reorder${OPT.loyalty?' · /points':''}  · /cancel`);
+}
+
+// ══════════════════════════════════════════
+//  CALLBACK HANDLER  (single unified dispatcher)
+// ══════════════════════════════════════════
+async function handleCallback(cb){
+  const chatId=cb.message.chat.id;
+  const data=cb.data;
+  const from=cb.from;
+  const name=displayName(from);
+  const isOwner=OWNER_IDS.includes(from.id);
+  const msgId=cb.message.message_id;
+  await apiCall('answerCallbackQuery',{callback_query_id:cb.id});
+  if(!sessions[chatId])sessions[chatId]=freshSession();
+  const s=sessions[chatId];
+  if(!customers[chatId])customers[chatId]={name,phone:null,address:null,orderCount:0,spend:0,lastOrder:null,points:0,lastOrderItems:[],blocked:false};
+  log('msg',`${isOwner?'👑':'👤'} [${chatId}] ⇒ ${data}`);
+
+  // split data into parts safely
+  const parts=data.split(':');
+  const cmd=parts[0];
+
+  // ── OWNER PANEL QUICK ACTIONS ──
+  if(cmd==='pend_list'&&isOwner){await sendPendingOrders(chatId);return;}
+  if(cmd==='all_list'&&isOwner){await sendAllOrders(chatId);return;}
+  if(cmd==='stats_cb'&&isOwner){await sendStats(chatId);return;}
+  if(cmd==='top_cb'&&isOwner){await sendTopSellers(chatId);return;}
+  if(cmd==='additem'&&isOwner){await startWizard(chatId,s);return;}
+  if(cmd==='mback'&&isOwner){await sendMenuManager(chatId);return;}
+
+  // ── RECEIPTS ──
+  if(cmd==='rcpt_cust'&&isOwner){const oid=parts[1],o=orders[oid];if(!o)return;await sendReceipt(o.chatId,oid,o,'📄 *Your Receipt*');return;}
+  if(cmd==='rcpt_own'&&isOwner){const oid=parts[1],o=orders[oid];if(!o)return;await sendReceipt(chatId,oid,o,'🖨 *Print Receipt*');return;}
+  if(cmd==='rcpt_both'&&isOwner){const oid=parts[1],o=orders[oid];if(!o)return;await sendReceipt(o.chatId,oid,o,'📄 *Your Receipt*');await sendReceipt(chatId,oid,o,'🖨 *Print Receipt*');return;}
+  if(cmd==='get_receipt'){const oid=parts[1],o=orders[oid];if(!o)return;await sendReceipt(chatId,oid,o,'📄 *Your Receipt*');return;}
+
+  // ── OWNER CONFIRM / REJECT / DELIVER ──
+  if(cmd==='confirm'&&isOwner){
+    const oid=parts[1],o=orders[oid];
+    if(!o||o.status!=='pending'){await editMsg(chatId,msgId,`Order ${oid} already ${o?.status||'?'}.`,{});return;}
+    o.status='confirmed';statConf++;statRev+=o.total;
+    updStat('st-confirmed',statConf);updStat('st-revenue',statRev.toFixed(0));
+    refreshOrderBadge(oid);log('ok',`✅ ${oid} confirmed by ${name}`);
+    if(OPT.loyalty&&customers[o.chatId])customers[o.chatId].points=(customers[o.chatId].points||0)+Math.floor(o.subtotal);
+    const doneKb=receiptKb(oid);
+    for(const[oc,om]of Object.entries(o.ownerMsgs||{}))
+      await editMsg(Number(oc),Number(om),buildOwnerMsg(oid,o,`✅ CONFIRMED by ${name}`),{parse_mode:'Markdown',reply_markup:doneKb});
+    let custMsg=`✅ *Order confirmed\\!*\n\nID: *${escMd(oid)}*\n${itemsText(o.items)}\n${receiptExtraMd(o)}\n\nThank you, ${escMd(o.customerName)}\\! 🎉\nSend /start to order again\\.`;
+    if(OPT.loyalty&&customers[o.chatId])custMsg+=`\n⭐ \\+${Math.floor(o.subtotal)} pts · Balance: ${customers[o.chatId].points}`;
+    await send(o.chatId,custMsg,{parse_mode:'MarkdownV2',reply_markup:{inline_keyboard:[[{text:'📄 Get My Receipt',callback_data:`get_receipt:${oid}`}]]}});
+    setTimeout(()=>sendRatingRequest(o.chatId,o.customerName,oid),5*60*1000);
+    return;
+  }
+  if(cmd==='reject'&&isOwner){
+    const oid=parts[1],o=orders[oid];
+    if(!o||o.status!=='pending'){await editMsg(chatId,msgId,`Already processed.`,{});return;}
+    s._rejectOid=oid;s.step='await_reject_reason';
+    await send(chatId,`Reason for rejecting *${escMd(oid)}*? (type reason or "skip")`,{parse_mode:'Markdown'});
+    return;
+  }
+  if(cmd==='deliver'&&isOwner){
+    const oid=parts[1],o=orders[oid];if(!o)return;
+    o.status='delivered';refreshOrderBadge(oid);
+    const doneKb=receiptKb(oid);
+    for(const[oc,om]of Object.entries(o.ownerMsgs||{}))
+      await editMsg(Number(oc),Number(om),buildOwnerMsg(oid,o,'📦 DELIVERED'),{parse_mode:'Markdown',reply_markup:doneKb});
+    await send(o.chatId,`📦 *Order ${escMd(oid)} delivered\\!* Enjoy 🙏`,{parse_mode:'MarkdownV2',reply_markup:{inline_keyboard:[[{text:'📄 Get My Receipt',callback_data:`get_receipt:${oid}`}]]}});
+    setTimeout(()=>sendRatingRequest(o.chatId,o.customerName,oid),2000);
+    return;
+  }
+  if(cmd==='owncancel'&&isOwner){
+    const oid=parts[1],o=orders[oid];if(!o||o.status!=='pending')return;
+    o.status='cancelled';statRej++;updStat('st-rejected',statRej);refreshOrderBadge(oid);
+    for(const[oc,om]of Object.entries(o.ownerMsgs||{}))
+      await editMsg(Number(oc),Number(om),`🚫 *${escMd(oid)} cancelled*`,{parse_mode:'Markdown',reply_markup:{inline_keyboard:[[{text:'🚫 Cancelled',callback_data:'noop'}]]}});
+    await send(o.chatId,`🚫 Your order *${escMd(oid)}* was cancelled\\.`,{parse_mode:'MarkdownV2'});
+    return;
+  }
+
+  // ── RATING ──
+  if(cmd==='rate'){const[,oid,r]=parts;s.step='idle';await send(chatId,`Thanks for the ${r}⭐ rating!`);for(const o of OWNER_IDS)await send(o,`⭐ *${escMd(name)}* rated *${oid}* — ${r}/5`,{parse_mode:'Markdown'});return;}
+
+  // ── WIZARD ──
+  if(cmd==='wiz'&&isOwner){
+    const sub=parts[1],val=parts[2];
+    if(sub==='stock'){s.wiz.stock=val==='unlimited'?-1:parseInt(val);s.step='wizard_cat';await send(chatId,'📁 Category?',{reply_markup:{inline_keyboard:getCatKb()}});return;}
+    if(sub==='cat'){s.wiz.cat=val;s.step='wizard_desc';await send(chatId,'📝 Description? (or skip)',{reply_markup:{inline_keyboard:[[{text:'Skip →',callback_data:'wiz:skip:desc'}]]}});return;}
+    if(sub==='skip'&&val==='desc'){s.wiz.desc='';s.step='wizard_img';await send(chatId,'🖼 Image URL or photo? (or skip)',{reply_markup:{inline_keyboard:[[{text:'Skip →',callback_data:'wiz:skip:img'}]]}});return;}
+    if(sub==='skip'&&val==='img'){s.wiz.img='';await finishWizard(chatId,s);return;}
+    return;
+  }
+
+  // ── MENU MANAGER ──
+  if(cmd==='medit'&&isOwner){await sendItemEditor(chatId,parts[1]);return;}
+  if(cmd==='mtoggle'&&isOwner){const item=MENU.find(m=>m.id===parts[1]);if(item){item.enabled=!item.enabled;refreshMenuPreview();await send(chatId,`${item.enabled?'✅ Shown':'❌ Hidden'}: *${escMd(item.name)}*`,{parse_mode:'Markdown'});}return;}
+  if(cmd==='mrestock'&&isOwner){s._editId=parts[1];s.step='restock_qty';const item=MENU.find(m=>m.id===s._editId);await send(chatId,`How many to add to *${escMd(item?.name||'')}*? (current: ${item?.stock<0?'∞':item?.stock})`,{parse_mode:'Markdown'});return;}
+  if(cmd==='mstock'&&isOwner){s._editId=parts[1];s.step='edit_stock';const item=MENU.find(m=>m.id===s._editId);await send(chatId,`Set new total stock for *${escMd(item?.name||'')}* (current: ${item?.stock<0?'∞':item?.stock}):`,{parse_mode:'Markdown'});return;}
+  if(cmd==='meprice'&&isOwner){s._editId=parts[1];s.step='edit_price';const item=MENU.find(m=>m.id===s._editId);await send(chatId,`New price for *${escMd(item?.name||'')}*? (${SYM}${item?.price.toFixed(2)})`,{parse_mode:'Markdown'});return;}
+  if(cmd==='mename'&&isOwner){s._editId=parts[1];s.step='edit_name';await send(chatId,'New name?');return;}
+  if(cmd==='medesc'&&isOwner){s._editId=parts[1];s.step='edit_desc';await send(chatId,'New description?');return;}
+  if(cmd==='meimg'&&isOwner){s._editId=parts[1];s.step='edit_img';await send(chatId,'New image URL?');return;}
+  if(cmd==='mecat'&&isOwner){s._editId=parts[1];s.step='edit_cat';await send(chatId,'New category?',{reply_markup:{inline_keyboard:getCatKb('mecatset')}});return;}
+  if(cmd==='mecatset'&&isOwner){const item=MENU.find(m=>m.id===parts[1]);if(item){item.cat=parts[2];refreshMenuPreview();await send(chatId,`✅ Category → *${escMd(parts[2])}*`,{parse_mode:'Markdown'});}return;}
+  if(cmd==='mdelete'&&isOwner){const idx=MENU.findIndex(m=>m.id===parts[1]);if(idx>=0){const n=MENU[idx].name;MENU.splice(idx,1);refreshMenuPreview();await send(chatId,`🗑 *${escMd(n)}* deleted.`,{parse_mode:'Markdown'});}return;}
+
+  // ── CUSTOMER ──
+  if(data==='menu'){await sendMenu(chatId,name);return;}
+  if(data==='cart'){if(!s.cart.length){await send(chatId,'🛒 Cart is empty.');return;}await send(chatId,cartText(s),{parse_mode:'Markdown',reply_markup:cartKb()});return;}
+  if(data==='clear'){s.cart=[];await send(chatId,'🗑 Cart cleared.');await sendMenu(chatId,name);return;}
+  if(data==='place'){
+    if(!s.cart.length){await send(chatId,'Cart is empty!');return;}
+    const sub=cartTotal(s);
+    if(MINORDER>0&&sub<MINORDER){await send(chatId,`⚠ Min order ${SYM}${MINORDER.toFixed(2)}. Add ${SYM}${(MINORDER-sub).toFixed(2)} more.`);return;}
+    s._pendingConfirm=true;
+    await send(chatId,`📋 *Order Summary*\n\n${itemsText(s.cart)}\n${receiptExtra({subtotal:sub,discount:calcDiscount(s),tax:sub*TAX/100,delivery:DELFEE,total:calcTotal(s)})}`+(s.phone?`\n📞 ${s.phone}`:'')+`\n\nSend to *${escMd(SHOP_NAME)}*?`,
+      {parse_mode:'Markdown',reply_markup:{inline_keyboard:[
+        [{text:'✅ Yes, place order',callback_data:'confirm_order'},{text:'❌ Cancel',callback_data:'menu'}]
+      ]}});
+    return;
+  }
+  if(data==='confirm_order'){if(!s.cart.length)return;s._pendingConfirm=true;await collectNext(chatId,s,name);return;}
+
+  if(cmd==='item'){
+    const idx=parseInt(parts[1]);const item=MENU[idx];if(!item||!item.enabled)return;
+    if(item.stock===0){await send(chatId,'❌ Out of stock.');return;}
+    s.pendingItem=item;
+    let txt=`📦 *${escMd(item.name)}*\nPrice: ${SYM}${item.price.toFixed(2)}`;
+    if(item.stock>0)txt+=` _(${item.stock} left)_`;
+    if(item.desc)txt+=`\n\n_${escMd(item.desc)}_`;
+    // variants keyboard
+    let kb;
+    if(item.variants&&item.variants.length){
+      const vrows=[];let vr=[];
+      item.variants.forEach((v,i)=>{
+        const label=v.name+(v.price>0?` +${SYM}${v.price.toFixed(2)}`:v.price<0?` -${SYM}${Math.abs(v.price).toFixed(2)}`:'');
+        vr.push({text:label,callback_data:`variant:${idx}:${i}`});
+        if(vr.length===2){vrows.push(vr);vr=[];}
+      });
+      if(vr.length)vrows.push(vr);
+      vrows.push([{text:'↩️ Menu',callback_data:'menu'}]);
+      txt+=`\n\nChoose option:`;
+      kb={inline_keyboard:vrows};
+    } else {
+      txt+=`\n\nHow many?`;
+      kb={inline_keyboard:[
+        [{text:'1',callback_data:'qty:1'},{text:'2',callback_data:'qty:2'},{text:'3',callback_data:'qty:3'},{text:'5',callback_data:'qty:5'}],
+        [{text:'✏️ Other',callback_data:'qty:custom'},{text:'↩️ Menu',callback_data:'menu'}]
+      ]};
+    }
+    if(item.img){await apiCall('sendPhoto',{chat_id:chatId,photo:item.img,caption:txt,parse_mode:'Markdown',reply_markup:kb});}
+    else{await send(chatId,txt,{parse_mode:'Markdown',reply_markup:kb});}
+    return;
+  }
+
+  if(cmd==='variant'){
+    const itemIdx=parseInt(parts[1]),varIdx=parseInt(parts[2]);
+    const item=MENU[itemIdx];if(!item)return;
+    const variant=item.variants[varIdx];if(!variant)return;
+    // store selected variant with item
+    s.pendingItem={...item,selectedVariant:variant,price:item.price+(variant.price||0)};
+    await send(chatId,
+      `📦 *${escMd(item.name)}* — ${escMd(variant.name)}\nPrice: ${SYM}${s.pendingItem.price.toFixed(2)}\n\nHow many?`,
+      {parse_mode:'Markdown',reply_markup:{inline_keyboard:[
+        [{text:'1',callback_data:'qty:1'},{text:'2',callback_data:'qty:2'},{text:'3',callback_data:'qty:3'},{text:'5',callback_data:'qty:5'}],
+        [{text:'✏️ Other',callback_data:'qty:custom'},{text:'↩️ Menu',callback_data:'menu'}]
+      ]}});
+    return;
+  }
+
+  if(cmd==='qty'){
+    const v=parts[1];if(!s.pendingItem)return;
+    if(v==='custom'){s.step='await_qty';await send(chatId,'Type quantity (1–99):');return;}
+    const qty=parseInt(v);
+    addToCart(s,s.pendingItem,qty,chatId);
+    await send(chatId,`✅ Added *${qty} × ${escMd(s.pendingItem.name)}*${s.pendingItem.selectedVariant?' ('+escMd(s.pendingItem.selectedVariant.name)+')':''}\n\n${cartText(s)}`,{parse_mode:'Markdown',reply_markup:cartKb()});
+    return;
+  }
+
+  if(data==='skip_notes'){s.notes='';s.step='idle';await collectNext(chatId,s,name);return;}
+  if(data==='skip_promo'){s.step='idle';await collectNext(chatId,s,name);return;}
+  if(data==='enter_promo'){s.step='await_promo';await send(chatId,'Enter promo code:');return;}
+  if(data==='reorder_yes'){await doReorder(chatId,s,name);return;}
+  if(cmd==='cust_cancel'){await doCustomerCancel(chatId,parts[1],name);return;}
+  if(data==='noop')return;
+}
+
+// ══════════════════════════════════════════
+//  COLLECT FLOW
+// ══════════════════════════════════════════
+async function collectNext(chatId,s,name){
+  const cust=customers[chatId]||{};
+  if(OPT.phone&&!s.phone){
+    if(cust.phone){s.phone=cust.phone;}
+    else{s.step='await_phone';await send(chatId,'📞 Phone number?',{reply_markup:{keyboard:[[{text:'📱 Share number',request_contact:true}]],one_time_keyboard:true,resize_keyboard:true}});return;}
+  }
+  if(OPT.address&&!s.address){
+    if(cust.address){s.address=cust.address;}
+    else{s.step='await_address';await send(chatId,'📍 Delivery address?');return;}
+  }
+  if(OPT.notes&&s.notes===undefined){
+    s.step='await_notes';
+    await send(chatId,'📝 Any special requests?',{reply_markup:{inline_keyboard:[[{text:'Skip →',callback_data:'skip_notes'}]]}});return;
+  }
+  if(Object.keys(PROMOS).length&&!s.promo&&s._pendingConfirm){
+    s._pendingConfirm=false;
+    await send(chatId,'🏷 Have a promo code?',{reply_markup:{inline_keyboard:[[{text:'Enter code',callback_data:'enter_promo'},{text:'Skip →',callback_data:'skip_promo'}]]}});return;
+  }
+  if(OPT.payment&&!s.paymentFile){s.step='await_payment';await send(chatId,'💳 Send payment screenshot:');return;}
+  await submitOrder(chatId,s,name);
+}
+
+// ══════════════════════════════════════════
+//  ORDER SUBMISSION
+// ══════════════════════════════════════════
+async function submitOrder(chatId,s,name){
+  if(!isOpen()){await send(chatId,MAINT?`🔴 Maintenance mode.`:`⏰ Closed. Opens at ${nextOpenStr()}.`);return;}
+  const sub=cartTotal(s),disc=calcDiscount(s),tax=parseFloat((sub*TAX/100).toFixed(2)),total=parseFloat((sub-disc+tax+DELFEE).toFixed(2));
+  const oid=`ORD-${String(orderSeq++).padStart(4,'0')}`;
+  const now=new Date();
+  const o={chatId,items:[...s.cart],subtotal:sub,discount:disc,tax,delivery:DELFEE,total,
+    phone:s.phone||customers[chatId]?.phone||'—',address:s.address||customers[chatId]?.address||'—',
+    notes:s.notes||'',promo:s.promo?.code||'',paymentFile:s.paymentFile||null,
+    customerName:name,status:'pending',ownerMsgs:{},time:now};
+  orders[oid]=o;
+  statOrders++;updStat('st-orders',statOrders);
+  addOrderRow(oid,o);
+  playBeep();if(notifEnabled)notifPush(`New order ${oid}`,`${name} · ${SYM}${total.toFixed(2)}`);
+  flashDash();log('ok',`🛒 ${oid} — ${name} — ${SYM}${total.toFixed(2)}`);
+
+  // deduct stock + low-stock alert
+  for(const ci of s.cart){
+    const m=MENU.find(x=>x.name===ci.name);
+    if(m&&m.stock>0){m.stock-=ci.qty;if(m.stock<0)m.stock=0;}
+    if(m&&m.stock>=0&&m.stock<=5)for(const oid2 of OWNER_IDS)await send(oid2,`⚠️ Low stock: *${escMd(m.name)}* — ${m.stock} left`,{parse_mode:'Markdown'});
+  }
+  refreshMenuPreview();
+
+  const cust=customers[chatId];
+  if(cust){cust.orderCount++;cust.spend+=total;cust.lastOrder=oid;cust.lastOrderItems=[...s.cart];}
+  updStat('st-users',Object.keys(customers).length);
+  if(ABANDONED[chatId]){clearTimeout(ABANDONED[chatId]);delete ABANDONED[chatId];}
+
+  // customer confirmation
+  await send(chatId,
+    `📨 *Order placed\\!*\n\nID: *${escMd(oid)}*\n${itemsText(o.items)}\n${receiptExtraMd(o)}\n\n⏳ Waiting for *${escMd(SHOP_NAME)}* to confirm…`,
+    {parse_mode:'MarkdownV2',reply_markup:{inline_keyboard:[[{text:'📋 Track Order',callback_data:`get_receipt:${oid}`}]]}});
+
+  if(o.paymentFile)for(const oid2 of OWNER_IDS)await apiCall('sendPhoto',{chat_id:oid2,photo:o.paymentFile,caption:`💳 Payment for *${oid}*`,parse_mode:'Markdown'});
+
+  // owner notification with full action keyboard
+  const ownerTxt=buildOwnerMsg(oid,o,'🛒 NEW ORDER');
+  const ownerKb={inline_keyboard:[
+    [{text:'✅ Confirm',callback_data:`confirm:${oid}`},{text:'❌ Reject',callback_data:`reject:${oid}`},{text:'🚫 Cancel',callback_data:`owncancel:${oid}`}],
+    [{text:'📄 Send Receipt',callback_data:`rcpt_cust:${oid}`},{text:'🖨 Print Receipt',callback_data:`rcpt_own:${oid}`}],
+    [{text:'📄+🖨 Send Both',callback_data:`rcpt_both:${oid}`}]
+  ]};
+  for(const ownerId of OWNER_IDS){
+    const r=await send(ownerId,ownerTxt,{parse_mode:'Markdown',reply_markup:ownerKb});
+    if(r&&r.ok)o.ownerMsgs[String(ownerId)]=r.result.message_id;
+  }
+  Object.assign(s,freshSession());
+}
+
+function receiptKb(oid){return{inline_keyboard:[
+  [{text:'📦 Mark Delivered',callback_data:`deliver:${oid}`}],
+  [{text:'📄 Send Receipt to Customer',callback_data:`rcpt_cust:${oid}`},{text:'🖨 Print Copy',callback_data:`rcpt_own:${oid}`}],
+  [{text:'📄+🖨 Send Both',callback_data:`rcpt_both:${oid}`}]
+]};}
+
+// ══════════════════════════════════════════
+//  MENUS
+// ══════════════════════════════════════════
+async function sendMenu(chatId,name){
+  if(!isOpen()){await send(chatId,MAINT?`🔴 *${escMd(SHOP_NAME)}* is under maintenance\\.`:`⏰ *${escMd(SHOP_NAME)}* is closed\\. Opens at *${escMd(nextOpenStr())}*\\.`,{parse_mode:'MarkdownV2'});return;}
+  const lang=sessions[chatId]?.lang||'en';
+  const greeting=lang==='ms'?`👋 Helo *${escMd(name)}*\\!\n\nSelamat datang ke *${escMd(SHOP_NAME)}*\nPilih item:`:`👋 Hello *${escMd(name)}*\\!\n\nWelcome to *${escMd(SHOP_NAME)}*\nTap an item to order:`;
+  const avail=MENU.filter(m=>m.enabled&&m.stock!==0);
+  const rows=[];let row=[];
+  for(let i=0;i<avail.length;i++){
+    const m=avail[i];
+    row.push({text:`${m.name}  ${SYM}${m.price.toFixed(2)}`,callback_data:`item:${MENU.indexOf(m)}`});
+    if(row.length===2){rows.push(row);row=[];}
+  }
+  if(row.length)rows.push(row);
+  rows.push([{text:'🛒 Cart',callback_data:'cart'},{text:'📨 Place Order',callback_data:'place'}]);
+  if(customers[chatId]?.orderCount>0)rows.push([{text:'🔁 Repeat last order',callback_data:'reorder_yes'}]);
+  await send(chatId,greeting,{parse_mode:'MarkdownV2',reply_markup:{inline_keyboard:rows}});
+}
+
+async function sendOwnerPanel(chatId,name){
+  const pend=Object.values(orders).filter(o=>o.status==='pending').length;
+  await send(chatId,
+    `👑 *Owner Panel — ${escMd(SHOP_NAME)}*\n\n🟡 Pending: *${pend}*  ✅ Conf: *${statConf}*  ❌ Rej: *${statRej}*\n💰 Revenue: *${SYM}${statRev.toFixed(2)}*`,
+    {parse_mode:'Markdown',reply_markup:{inline_keyboard:[
+      [{text:'📦 Manage Menu',callback_data:'mback'},{text:'➕ Add Item',callback_data:'additem'}],
+      [{text:'⏳ Pending Orders',callback_data:'pend_list'},{text:'📋 All Orders',callback_data:'all_list'}],
+      [{text:'📊 Stats',callback_data:'stats_cb'},{text:'🏆 Top Sellers',callback_data:'top_cb'}]
+    ]}});
+}
+
+async function sendMenuManager(chatId){
+  const cats=[...new Set(MENU.map(m=>m.cat||'General'))];
+  let txt=`📦 *Menu Manager — ${escMd(SHOP_NAME)}*\n\n`;
+  const rows=[];
+  for(const cat of cats){
+    txt+=`*${escMd(cat)}*\n`;
+    for(const item of MENU.filter(m=>(m.cat||'General')===cat)){
+      const stk=item.stock<0?'∞':String(item.stock);
+      const st=!item.enabled?'❌':item.stock===0?'🔴':item.stock>0&&item.stock<=5?'⚠️':'✅';
+      txt+=`${st} ${escMd(item.name)} — ${SYM}${item.price.toFixed(2)} (${stk})\n`;
+      rows.push([
+        {text:`✏️ ${item.name}`,callback_data:`medit:${item.id}`},
+        {text:`📦 +Stock`,callback_data:`mrestock:${item.id}`},
+        {text:item.enabled?'🙈 Hide':'👁 Show',callback_data:`mtoggle:${item.id}`}
+      ]);
+    }
+    txt+='\n';
+  }
+  rows.push([{text:'➕ Add New Item',callback_data:'additem'}]);
+  await send(chatId,txt,{parse_mode:'Markdown',reply_markup:{inline_keyboard:rows}});
+}
+
+async function sendItemEditor(chatId,itemId){
+  const item=MENU.find(m=>m.id===itemId);if(!item)return;
+  const vars=item.variants?.length?item.variants.map(v=>`${v.name}${v.price?` (+${SYM}${v.price.toFixed(2)})`:''}`):'None';
+  await send(chatId,
+    `✏️ *Edit: ${escMd(item.name)}*\n\nCat: ${escMd(item.cat||'—')}\nPrice: ${SYM}${item.price.toFixed(2)}\nStock: ${item.stock<0?'∞':item.stock}\nStatus: ${item.enabled?'✅ Visible':'❌ Hidden'}\n`+
+    (item.desc?`Desc: _${escMd(item.desc)}_\n`:'')+
+    (item.img?`Image: ✅\n`:'')+
+    (item.variants?.length?`Variants: ${Array.isArray(vars)?vars.join(', '):vars}\n`:''),
+    {parse_mode:'Markdown',reply_markup:{inline_keyboard:[
+      [{text:'✏️ Name',callback_data:`mename:${itemId}`},{text:'💰 Price',callback_data:`meprice:${itemId}`}],
+      [{text:'📦 Set Stock',callback_data:`mstock:${itemId}`},{text:'📦 +Add Stock',callback_data:`mrestock:${itemId}`}],
+      [{text:'📁 Category',callback_data:`mecat:${itemId}`},{text:'📝 Description',callback_data:`medesc:${itemId}`}],
+      [{text:'🖼 Image',callback_data:`meimg:${itemId}`},{text:item.enabled?'🙈 Hide':'👁 Show',callback_data:`mtoggle:${itemId}`}],
+      [{text:'🗑 Delete Item',callback_data:`mdelete:${itemId}`},{text:'↩️ Back',callback_data:'mback'}]
+    ]}});
+}
+
+async function startWizard(chatId,s){
+  s.step='wizard_name';s.wiz={};
+  await send(chatId,'➕ *Add New Item*\n\nStep 1 — Item name?',{parse_mode:'Markdown'});
+}
+async function finishWizard(chatId,s){
+  const w=s.wiz;
+  const newId='w'+Date.now();
+  MENU.push({id:newId,cat:w.cat||'General',name:w.name,price:w.price,stock:w.stock??-1,desc:w.desc||'',img:w.img||'',enabled:true,variants:[]});
+  refreshMenuPreview();
+  log('ok',`➕ New item added via Telegram: ${w.name}`);
+  await send(chatId,
+    `✅ *${escMd(w.name)}* added to menu!\n\nPrice: ${SYM}${w.price.toFixed(2)}\nStock: ${w.stock<0?'Unlimited':w.stock}\nCategory: ${escMd(w.cat||'General')}`,
+    {parse_mode:'Markdown',reply_markup:{inline_keyboard:[[{text:'📦 Manage Menu',callback_data:'mback'},{text:'➕ Add Another',callback_data:'additem'}]]}});
+  s.step='idle';s.wiz={};
+}
+
+function getCatKb(cbPrefix='wiz:cat'){
+  const cats=[...new Set(MENU.map(m=>m.cat).filter(Boolean))];
+  if(!cats.length)return[];
+  const rows=[];let row=[];
+  cats.forEach(c=>{row.push({text:c,callback_data:`${cbPrefix}:${c}`});if(row.length===3){rows.push(row);row=[];}});
+  if(row.length)rows.push(row);
+  return rows;
+}
+
+// ══════════════════════════════════════════
+//  CUSTOMER FEATURES
+// ══════════════════════════════════════════
+async function sendOrderStatus(chatId,cust){
+  const oid=cust?.lastOrder;if(!oid||!orders[oid]){await send(chatId,'No recent order. Send /start to order.');return;}
+  const o=orders[oid];
+  const ic={pending:'⏳ Pending — waiting for confirmation',confirmed:'✅ Confirmed — being prepared',rejected:'❌ Rejected',delivered:'📦 Delivered',cancelled:'🚫 Cancelled'};
+  await send(chatId,`📦 *Order ${escMd(oid)}*\n\n${itemsText(o.items)}\nTotal: ${SYM}${o.total.toFixed(2)}\n\nStatus: *${ic[o.status]||o.status}*`,
+    {parse_mode:'Markdown',reply_markup:{inline_keyboard:[[{text:'📄 Get Receipt',callback_data:`get_receipt:${oid}`}]]}});
+}
+async function handleReorder(chatId,s,cust,name){
+  const items=cust?.lastOrderItems;if(!items?.length){await send(chatId,'No previous order found. Send /start.');return;}
+  const sub=items.reduce((t,x)=>t+x.price*x.qty,0);
+  await send(chatId,`🔁 *Repeat last order?*\n\n${items.map(x=>`· ${escMd(x.name)} ×${x.qty}  ${SYM}${(x.price*x.qty).toFixed(2)}`).join('\n')}\n\nTotal: ${SYM}${sub.toFixed(2)}`,
+    {parse_mode:'Markdown',reply_markup:{inline_keyboard:[[{text:'✅ Yes, reorder',callback_data:'reorder_yes'},{text:'❌ No',callback_data:'menu'}]]}});
+}
+async function doReorder(chatId,s,name){
+  const cust=customers[chatId];if(!cust?.lastOrderItems?.length)return;
+  s.cart=[...cust.lastOrderItems];s._pendingConfirm=true;
+  await send(chatId,`✅ Cart loaded!\n\n${cartText(s)}`,{parse_mode:'Markdown',reply_markup:cartKb()});
+}
+async function handleCustomerCancel(chatId,cust,name){
+  const oid=cust?.lastOrder;if(!oid||!orders[oid]||orders[oid].status!=='pending'){await send(chatId,'No pending order to cancel.');return;}
+  await send(chatId,`Cancel order *${escMd(oid)}*?`,{parse_mode:'Markdown',
+    reply_markup:{inline_keyboard:[[{text:'Yes, cancel it',callback_data:`cust_cancel:${oid}`},{text:'No, keep it',callback_data:'menu'}]]}});
+}
+async function doCustomerCancel(chatId,oid,name){
+  const o=orders[oid];if(!o||o.status!=='pending'){await send(chatId,'Cannot cancel — already processed.');return;}
+  o.status='cancelled';refreshOrderBadge(oid);
+  for(const[oc,om]of Object.entries(o.ownerMsgs||{}))
+    await editMsg(Number(oc),Number(om),`🚫 *${escMd(oid)} cancelled by customer*`,{parse_mode:'Markdown',reply_markup:{inline_keyboard:[[{text:'🚫 Cancelled',callback_data:'noop'}]]}});
+  await send(chatId,`🚫 Order *${escMd(oid)}* cancelled.`,{parse_mode:'Markdown'});
+  log('warn',`${oid} cancelled by customer ${chatId}`);
+}
+async function sendRatingRequest(chatId,customerName,oid){
+  if(!sessions[chatId])sessions[chatId]=freshSession();
+  sessions[chatId].step='await_rating';sessions[chatId].ratingOid=oid;
+  await send(chatId,`⭐ How was order *${escMd(oid)}*? Rate 1–5:`,{parse_mode:'Markdown',
+    reply_markup:{inline_keyboard:[[
+      {text:'1⭐',callback_data:`rate:${oid}:1`},{text:'2⭐',callback_data:`rate:${oid}:2`},
+      {text:'3⭐',callback_data:`rate:${oid}:3`},{text:'4⭐',callback_data:`rate:${oid}:4`},
+      {text:'5⭐',callback_data:`rate:${oid}:5`}
+    ]]}});
+}
+
+// ══════════════════════════════════════════
+//  OWNER REPORTS
+// ══════════════════════════════════════════
+async function sendAllOrders(chatId){
+  const list=Object.entries(orders).slice(-20);if(!list.length){await send(chatId,'No orders yet.');return;}
+  const ic={pending:'⏳',confirmed:'✅',rejected:'❌',delivered:'📦',cancelled:'🚫'};
+  let txt='📋 *Last 20 Orders*\n\n';
+  for(const[id,o]of list)txt+=`${ic[o.status]||'·'} *${id}* ${escMd(o.customerName)} · ${SYM}${o.total.toFixed(2)}\n`;
+  await send(chatId,txt,{parse_mode:'Markdown'});
+}
+async function sendPendingOrders(chatId){
+  const pend=Object.entries(orders).filter(([,o])=>o.status==='pending');
+  if(!pend.length){await send(chatId,'No pending orders ✅');return;}
+  for(const[id,o]of pend){
+    await send(chatId,buildOwnerMsg(id,o,'⏳ PENDING'),{parse_mode:'Markdown',
+      reply_markup:{inline_keyboard:[
+        [{text:'✅ Confirm',callback_data:`confirm:${id}`},{text:'❌ Reject',callback_data:`reject:${id}`}],
+        [{text:'📄 Send Receipt',callback_data:`rcpt_cust:${id}`},{text:'🖨 Print',callback_data:`rcpt_own:${id}`}]
+      ]}});
+  }
+}
+async function sendStats(chatId){
+  const today=new Date().toDateString();
+  const td=Object.values(orders).filter(o=>o.time&&new Date(o.time).toDateString()===today);
+  const rev=td.reduce((t,o)=>t+(o.status!=='rejected'&&o.status!=='cancelled'?o.total:0),0);
+  await send(chatId,`📊 *Stats*\n\nToday: *${td.length}* orders · *${SYM}${rev.toFixed(2)}*\nAll\\-time: *${statOrders}* orders · *${SYM}${statRev.toFixed(2)}*\nCustomers: *${Object.keys(customers).length}*\n✅ *${statConf}*  ❌ *${statRej}*`,{parse_mode:'MarkdownV2'});
+}
+async function sendTopSellers(chatId){
+  const c={};for(const o of Object.values(orders)){if(o.status==='rejected'||o.status==='cancelled')continue;for(const i of o.items)c[i.name]=(c[i.name]||0)+i.qty;}
+  const sorted=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(!sorted.length){await send(chatId,'No sales data yet.');return;}
+  let txt='🏆 *Top Sellers*\n\n';sorted.forEach(([n,q],i)=>txt+=`${i+1}\\. ${escMd(n)} — *${q} sold*\n`);
+  await send(chatId,txt,{parse_mode:'MarkdownV2'});
+}
+async function sendCustomerList(chatId){
+  const list=Object.entries(customers).sort((a,b)=>b[1].spend-a[1].spend).slice(0,15);
+  if(!list.length){await send(chatId,'No customers yet.');return;}
+  let txt='👥 *Top Customers*\n\n';
+  for(const[id,c]of list)txt+=`👤 ${escMd(c.name)} · ${c.orderCount} orders · ${SYM}${c.spend.toFixed(2)}${OPT.loyalty?' · ⭐'+c.points:''}\n`;
+  await send(chatId,txt,{parse_mode:'Markdown'});
+}
+async function sendExport(chatId){
+  let csv='ID,Time,Customer,Phone,Items,Subtotal,Discount,Tax,Delivery,Total,Status,Notes\n';
+  for(const[id,o]of Object.entries(orders)){
+    const its=o.items.map(x=>`${x.name}x${x.qty}`).join(';');
+    const t=o.time?new Date(o.time).toLocaleString():'';
+    csv+=`${id},"${t}","${o.customerName}","${o.phone}","${its}",${o.subtotal.toFixed(2)},${o.discount.toFixed(2)},${o.tax.toFixed(2)},${o.delivery.toFixed(2)},${o.total.toFixed(2)},${o.status},"${o.notes}"\n`;
+  }
+  const fd=new FormData();
+  fd.append('chat_id',chatId);
+  fd.append('document',new File([csv],`orders_${new Date().toISOString().slice(0,10)}.csv`,{type:'text/csv'}));
+  fd.append('caption',`📊 Export — ${Object.keys(orders).length} orders`);
+  await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`,{method:'POST',body:fd}).catch(e=>log('err','Export: '+e.message));
+}
+async function doBroadcast(chatId,msg2){
+  if(!msg2){await send(chatId,'Usage: /broadcast message');return;}
+  let sent=0;
+  for(const[id,c]of Object.entries(customers)){if(!c.blocked){await send(Number(id),`📢 *${escMd(SHOP_NAME)}:*\n\n${msg2}`,{parse_mode:'Markdown'});sent++;}}
+  await send(chatId,`✅ Sent to *${sent}* customers.`,{parse_mode:'Markdown'});
+}
+
+// ══════════════════════════════════════════
+//  DAILY REPORT + ABANDONED CART
+// ══════════════════════════════════════════
+function scheduleDailyReport(){
+  const now=new Date(),midnight=new Date(now);midnight.setHours(23,59,0,0);
+  setTimeout(async()=>{await sendDailyReport();setInterval(sendDailyReport,86400000);},(midnight-now));
+}
+async function sendDailyReport(){
+  const today=new Date().toDateString();
+  const td=Object.values(orders).filter(o=>o.time&&new Date(o.time).toDateString()===today);
+  const rev=td.reduce((t,o)=>t+(o.status!=='rejected'&&o.status!=='cancelled'?o.total:0),0);
+  const c={};td.forEach(o=>o.items.forEach(i=>c[i.name]=(c[i.name]||0)+i.qty));
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  const txt=`📊 *Daily Report — ${today}*\n\nOrders: *${td.length}*\nRevenue: *${SYM}${rev.toFixed(2)}*\nTop item: *${top?escMd(top[0]):'—'}*\nCancelled: *${td.filter(o=>o.status==='cancelled').length}*`;
+  for(const oid of OWNER_IDS)await send(oid,txt,{parse_mode:'Markdown'});
+  log('ok','Daily report sent');
+}
+function armAbandonedTimer(chatId){
+  if(ABANDONED[chatId])clearTimeout(ABANDONED[chatId]);
+  ABANDONED[chatId]=setTimeout(async()=>{
+    const s=sessions[chatId];
+    if(s&&s.cart.length&&!s._pendingConfirm)
+      await send(chatId,`🛒 You left items in your cart!\n\n${cartText(s)}\n\nSend /start to complete your order.`,{parse_mode:'Markdown',reply_markup:cartKb()});
+    delete ABANDONED[chatId];
+  },30*60*1000);
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function freshSession(){return{step:'idle',cart:[],phone:null,address:null,notes:undefined,pendingItem:null,_pendingConfirm:false,promo:null,paymentFile:null,lang:'en',ratingOid:null,wiz:{},_rejectOid:null,_editId:null};}
+function displayName(from){return from.first_name||(from.username?'@'+from.username:'User');}
+function addToCart(s,item,qty,chatId){
+  const key=item.name+(item.selectedVariant?':'+item.selectedVariant.name:'');
+  const ex=s.cart.find(x=>x._key===key);
+  if(ex)ex.qty+=qty;
+  else s.cart.push({_key:key,name:item.name,price:item.price,qty,variant:item.selectedVariant?.name||''});
+  if(chatId)armAbandonedTimer(chatId);
+}
+function cartTotal(s){return s.cart.reduce((t,x)=>t+x.price*x.qty,0);}
+function calcDiscount(s){if(!s.promo)return 0;const sub=cartTotal(s),p=s.promo.promo;return p.type==='%'?parseFloat((sub*p.val/100).toFixed(2)):Math.min(p.val,sub);}
+function calcTotal(s){return Math.max(0,cartTotal(s)-calcDiscount(s)+cartTotal(s)*TAX/100+DELFEE);}
+function receiptExtra(o){let t='';if(o.discount>0)t+=`\nDiscount${o.promo?' ('+o.promo+')':''}: \\-${SYM}${o.discount.toFixed(2)}`;if(o.tax>0)t+=`\nTax (${TAX}%): ${SYM}${o.tax.toFixed(2)}`;if(o.delivery>0)t+=`\nDelivery: ${SYM}${o.delivery.toFixed(2)}`;t+=`\n\n*Total: ${SYM}${o.total.toFixed(2)}*`;return t;}
+function receiptExtraMd(o){let t='';if(o.discount>0)t+=`\nDiscount: \\-${SYM}${o.discount.toFixed(2)}`;if(o.tax>0)t+=`\nTax: ${SYM}${o.tax.toFixed(2)}`;if(o.delivery>0)t+=`\nDelivery: ${SYM}${o.delivery.toFixed(2)}`;t+=`\n\n*Total: ${SYM}${o.total.toFixed(2)}*`;return t;}
+function itemsText(items){return items.map(x=>`· ${escMd(x.name)}${x.variant?' \\('+escMd(x.variant)+'\\)':''} ×${x.qty}  ${SYM}${(x.price*x.qty).toFixed(2)}`).join('\n');}
+function cartText(s){if(!s.cart.length)return'🛒 _Cart is empty_';let txt=`🛒 *Your Cart:*\n${itemsText(s.cart)}`;const d=calcDiscount(s);if(d>0)txt+=`\nDiscount: \\-${SYM}${d.toFixed(2)}`;txt+=`\n\n*Total: ${SYM}${calcTotal(s).toFixed(2)}*`;return txt;}
+function cartKb(){return{inline_keyboard:[[{text:'➕ Add more',callback_data:'menu'},{text:'📨 Place Order',callback_data:'place'}],[{text:'🗑 Clear Cart',callback_data:'clear'}]]};}
+function buildOwnerMsg(oid,o,label){
+  const t=o.time?new Date(o.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  let msg=`${label} — *${oid}*\n${t?`🕐 ${t}\n`:''}\n👤 ${escMd(o.customerName)}\n`;
+  if(o.phone&&o.phone!=='—')msg+=`📞 ${o.phone}\n`;
+  if(o.address&&o.address!=='—')msg+=`📍 ${escMd(o.address)}\n`;
+  msg+=`\n${itemsText(o.items)}\n`;
+  if(o.discount>0)msg+=`🏷 Discount: \\-${SYM}${o.discount.toFixed(2)}\n`;
+  if(o.tax>0)msg+=`Tax: ${SYM}${o.tax.toFixed(2)}\n`;
+  if(o.delivery>0)msg+=`Delivery: ${SYM}${o.delivery.toFixed(2)}\n`;
+  msg+=`💰 *Total: ${SYM}${o.total.toFixed(2)}*`;
+  if(o.notes)msg+=`\n📝 ${escMd(o.notes)}`;
+  if(o.paymentFile)msg+=`\n💳 Payment screenshot received`;
+  return msg;
+}
+function escMd(s){return String(s||'').replace(/[_*[\]()~`>#+\-=|{}.!\\]/g,c=>'\\'+c);}
+function formatTime(d){return new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ══════════════════════════════════════════
+//  TELEGRAM API
+// ══════════════════════════════════════════
+async function apiCall(method,params={}){
+  const r=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params)});
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+async function send(chatId,text,extra={}){return apiCall('sendMessage',{chat_id:chatId,text,...extra}).catch(e=>log('err',`send[${chatId}]: ${e.message}`));}
+async function editMsg(chatId,msgId,text,extra={}){return apiCall('editMessageText',{chat_id:chatId,message_id:msgId,text,...extra}).catch(()=>{});}
+
+// ══════════════════════════════════════════
+//  ALERTS
+// ══════════════════════════════════════════
+function playBeep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),g=c.createGain();g.connect(c.destination);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(.25,c.currentTime+.01);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);const o=c.createOscillator();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1100,c.currentTime+.1);o.connect(g);o.start();o.stop(c.currentTime+.4);}catch(e){}}
+function notifPush(title,body){try{new Notification(title,{body,icon:'https://telegram.org/favicon.ico',tag:'orderbot'});}catch(e){}}
+function flashDash(){const b=document.getElementById('dash-box');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');}
+
+// ══════════════════════════════════════════
+//  DASHBOARD UI
+// ══════════════════════════════════════════
+function setStatus(state,txt){document.getElementById('dot').className='dot'+(state==='on'?' on':state==='warn'?' warn':'');document.getElementById('status-txt').textContent=txt;}
+function updStat(id,val){const el=document.getElementById(id);if(el)el.textContent=val;}
+
+function refreshMenuPreview(){
+  const mp=document.getElementById('menu-preview');if(!mp)return;mp.innerHTML='';
+  const cats=[...new Set(MENU.map(m=>m.cat||'General'))];
+  for(const cat of cats){
+    const ct=document.createElement('span');ct.className='m-tag m-tag-cat';ct.textContent=cat;mp.appendChild(ct);
+    MENU.filter(m=>(m.cat||'General')===cat).forEach(m=>{
+      const t=document.createElement('span');
+      t.className='m-tag'+((!m.enabled||m.stock===0)?' m-tag-out':'');
+      t.title=`Click to quick-restock ${m.name}`;
+      t.textContent=`${m.name} ${SYM}${m.price.toFixed(2)}${m.stock>=0?' ('+m.stock+')':''}`;
+      t.onclick=()=>{const add=parseInt(prompt(`Add stock for "${m.name}" (current: ${m.stock<0?'∞':m.stock}):`));if(!isNaN(add)){m.stock=m.stock<0?add:(m.stock+add);refreshMenuPreview();log('ok',`+${add} stock → ${m.name} (now ${m.stock})`);}};
+      mp.appendChild(t);
+    });
+  }
+}
+
+function rebuildOrdersTable(){
+  const sorted=Object.entries(orders).sort((a,b)=>new Date(a[1].time)-new Date(b[1].time));
+  for(const[oid,o]of sorted)addOrderRow(oid,o,true);
+}
+
+function addOrderRow(oid,o,skipNoOrders=false){
+  const tbody=document.getElementById('orders-body');
+  if(!skipNoOrders&&tbody.querySelector('.no-orders'))tbody.innerHTML='';
+  if(document.getElementById('orow-'+oid))return; // already exists
+  const tr=document.createElement('tr');tr.className='ord-row';tr.id='orow-'+oid;
+  const t=o.time?formatTime(o.time):'';
+  const is=o.items.map(x=>`${x.name}${x.variant?'('+x.variant+')':''}×${x.qty}`).join(', ');
+  tr.innerHTML=`<td style="font-family:monospace;font-size:9px;white-space:nowrap">${oid}</td>`+
+    `<td style="font-size:9px;color:#6d8296;white-space:nowrap">${t}</td>`+
+    `<td style="font-size:10px">${escHtml(o.customerName)}`+(o.phone&&o.phone!=='—'?`<br><span style="color:#6d8296;font-size:8.5px">📞${o.phone}</span>`:'')+`</td>`+
+    `<td style="font-size:9.5px;max-width:140px">${escHtml(is.length>30?is.slice(0,30)+'…':is)}`+(o.notes?`<br><i style="color:#8ab4c8;font-size:8.5px">📝${escHtml(o.notes)}</i>`:'')+`</td>`+
+    `<td style="white-space:nowrap;font-weight:600;font-size:10px">${SYM}${o.total.toFixed(2)}</td>`+
+    `<td><span class="badge badge-${o.status||'pending'}" id="badge-${oid}">${(o.status||'pending').toUpperCase()}</span></td>`;
+  tbody.insertBefore(tr,tbody.firstChild);
+  if(tbody.querySelector('.no-orders'))tbody.querySelector('.no-orders').closest('tr')?.remove();
+}
+
+function refreshOrderBadge(oid){const el=document.getElementById('badge-'+oid);if(!el)return;const o=orders[oid];el.className='badge badge-'+o.status;el.textContent=o.status.toUpperCase();}
+
+const LOG_MAX=200;
+function log(type,msg){const el=document.getElementById('log');if(!el)return;const ts=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});const d=document.createElement('div');d.className='log-entry';d.innerHTML=`<span class="log-ts">${ts}</span><span class="log-${type}">${escHtml(msg)}</span>`;el.appendChild(d);while(el.children.length>LOG_MAX)el.removeChild(el.firstChild);el.scrollTop=el.scrollHeight;}
+function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
